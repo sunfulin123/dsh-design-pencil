@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { EngineSession } from './engine-session.mjs';
+import { workspaceBoardScript, workspaceTemplate, defaultWorkspaceDocument } from './workspace-template.mjs';
+
+test('offline Workspace is editable and a new state links the original shell', () => {
+  const doc = defaultWorkspaceDocument();
+  const [content, master] = doc.children[0].children;
+  assert(master.reusable && master.children.some(node => node.type === 'path'));
+  assert(master.children.some(node => node.content === 'Overview' && node.fontFamily === 'Roboto'));
+  assert(!JSON.stringify(doc).includes('https://'));
+  const session = new EngineSession({ version: '1.0', children: [] });
+  try {
+    const run = script => {
+      const reply = session.callTool('batch_design', { script, postProcess: true, canvasWidth: 1440 });
+      assert(!reply.isError, JSON.stringify(reply.content));
+    };
+    run(workspaceBoardScript(doc));
+    const board = session.snapshot().document.children[0];
+    const [slot, shell] = board.children[0].children;
+    assert.equal(board.height, master.height);
+    assert.equal(slot.x, content.x);
+    run(workspaceBoardScript(doc, { shellId: shell.id }));
+    const second = session.snapshot().document.children[1];
+    assert.equal(second.children[0].children[1].ref, shell.id);
+    assert.notEqual(second.children[0].children[0].id, slot.id);
+  } finally { session.close(); }
+});
+
+test('observed shell keeps the reviewed slot, local glyphs, names and theme colors', () => {
+  const doc = workspaceTemplate({ width: 960, height: 640, content: { x: 64, y: 44, width: 896, height: 596 }, layers: [
+    { kind: 'glyph', name: '検索', glyph: 'search', color: '#ffeedd', x: 2, y: 3, width: 20, height: 20 },
+    { kind: 'text', name: 'nav', content: '受信箱', color: '#eeeeee', size: 14, weight: '400', x: 10, y: 8, width: 44, height: 16 },
+  ] });
+  const [slot, shell] = doc.children[0].children;
+  assert.equal(shell.children[1].type, 'path');
+  assert.equal(shell.children[1].fill[0].color, '#ffeedd');
+  assert.equal(shell.children[0].content, '受信箱');
+  assert.equal(slot.width, 896);
+});
+
+test('the local icon source set and OP font ship with the runtime', async () => {
+  const assets = new URL('./workspace-template/', import.meta.url);
+  const sources = JSON.parse(await readFile(new URL('sources.json', assets)));
+  for (const file of Object.values(sources)) assert.match(await readFile(new URL(file, assets), 'utf8'), /<svg/);
+  assert((await readFile(new URL('Material-Icons-TD-3.6.0.ttf', assets))).length > 1000);
+  assert((await readFile(new URL('./web-bundle/assets/fonts/Roboto-Regular.ttf', import.meta.url))).length > 1000);
+});
+
+test('CanvasKit paints the title bar, dock, vectors and business layer in order', {
+  skip: process.env.DSH_E2E_CHROME !== '1' && 'set DSH_E2E_CHROME=1 with a built web-bundle',
+}, async t => {
+  const { startNodeHost } = await import('./node-host.mjs');
+  const { decodePng } = await import('./png-diff.mjs');
+  const { fileURLToPath } = await import('node:url');
+  const doc = defaultWorkspaceDocument();
+  const root = doc.children[0], [slot] = root.children;
+  slot.children = [{ id: 'business-marker', type: 'rectangle', width: 60, height: 60, fill: '#17eb41' }];
+  const webRoot = fileURLToPath(new URL('./web-bundle/', import.meta.url));
+  const host = await startNodeHost({ document: doc, headless: true, webRoot, canvaskitRoot: webRoot + 'canvaskit' });
+  t.after(() => host.close());
+  const response = await fetch(host.baseUrl + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
+      name: 'get_screenshot', arguments: { nodeId: root.id, maxSize: 1440 },
+    } }) });
+  const { result } = await response.json();
+  assert.equal(result.structuredContent.renderer, 'canvaskit-headless');
+  const png = decodePng(Buffer.from(result.content.find(item => item.type === 'image').data, 'base64'));
+  const color = (x, y) => png.pixels.readUInt32BE((y * png.width + x) * 4);
+  assert.equal(color(700, 16), 0xf2f0ffff);
+  assert.equal(color(slot.x + 15, slot.y + 15), 0x17eb41ff);
+  assert.notEqual(color(24, 580), color(800, 580));
+  const colors = new Set();
+  for (let y = 8; y < 36; y++) for (let x = 10; x < 38; x++) colors.add(color(x, y));
+  assert(colors.size > 8, 'the product icon has visible vector detail');
+});

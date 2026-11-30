@@ -67,7 +67,7 @@ export async function stageRuntime({ root, destination, revision }) {
     name => name.endsWith('.mjs') && !/\.test(?:-helper)?\.mjs$/.test(name),
   )
   for (const path of [
-    'package.json', ...modules,
+    'package.json', ...modules, 'workspace-template',
     'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm', 'wasm/design-skill.md', 'skills/synapse-design-html',
     'web-bundle/index.html', 'web-bundle/op_host_web.js',
     'web-bundle/op_host_web_bg.wasm', 'web-bundle/canvaskit',

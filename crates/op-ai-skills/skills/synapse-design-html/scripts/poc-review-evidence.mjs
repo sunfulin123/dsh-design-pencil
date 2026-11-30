@@ -139,6 +139,7 @@ export function readCaptureEvidence(file, { source, out, viewports, scope }) {
       status: "captured",
       artifact: path.relative(out, path.resolve(out, item.path)),
       renderer: "Chromium",
+      ...(item.workspaceView && { workspaceView: item.workspaceView }),
       sha256: item.sha256,
       width: item.width,
       height: item.height,

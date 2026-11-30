@@ -174,14 +174,16 @@ flows、reactions、overflow/scrollBehavior；AI 通过 `get_prototype`、`set_p
 
 维护的八个 recipe 复用原生 TagGroup、Avatar、BadgeContainerWrapper、EmptyWidget 与复制的 ChipGroup；可见控件不使用原生 HTML 仿制。排班网格、ECharts 绘图、通话波纹和带电话头像的回调连接线属于专用组合，AI 指南记录其边界；ChipGroup 的溢出入口使用原生 Button 并支持键盘操作。
 
+The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-node-runtime/workspace-template/README.md) with offline vector icons and an editable business content frame. HTML reviews can record the canonical shell geometry for native canvas construction.
+
 ## Provenance
 
 ```json
 {
   "version": 1,
   "status": "verified",
-  "task_id": "81eb519c-78b1-4711-a0cf-8aaeed6b9508",
-  "verified_at": "2026-11-26T09:51:11.074298+00:00",
+  "task_id": "e4597a80-eb30-46ff-8b4d-220e85ec493b",
+  "verified_at": "2026-11-30T10:18:56.826891+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -206,7 +208,7 @@ flows、reactions、overflow/scrollBehavior；AI 通过 `get_prototype`、`set_p
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
     "packages/dsh-node-runtime/draft-review-gate.mjs": "e73282d119171b72a771c9c3e4507d324bf25623ea1474fec7869bcc6a9e0128",
     "packages/dsh-node-runtime/poc-evidence-validator.mjs": "670ef4888077dca2a8e56c8bfc41ddde0b8ed619e0dc787286e2f48132670f4a",
-    "scripts/stage-dsh-runtime.mjs": "bba05df06c22238965d555277ac5d5058315dac905a709a1c8ffc2bd20661cdb",
+    "scripts/stage-dsh-runtime.mjs": "9a6c5ae637b0ec26a7ce58743c5bcd39eda6034e2ad7174136c07cecb4243917",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
     "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "c50257bfebfa010868ddb0cff1c4f62146b4421f65aacf4f94567a0ebea2dd32",
     "packages/talkdesk-cobalt/reference/source.json": "ea71c4addd8d64bbb1eee1b6cbea3afd290c7ed90e65e5ae56ecb6564d7ae508",
@@ -268,7 +270,7 @@ flows、reactions、overflow/scrollBehavior；AI 通过 `get_prototype`、`set_p
     "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "0fbb8ba3d26562b0352b7c7ee5d48a9e0dc228a3cfcfe3d0403d31b8f259fcd1",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-browser-actions.mjs": "1433ae1a1abd96041355621e4a77754008e130c11ff21afc4b12c5536378e66f",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "b1a211b156d570fbfc7826b047fa49be67744ab65cac6bb2adc8de1fb4150f0c",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "b8f96b9f54578d23046ec5831197e8b9ac9d194b0610c8c19d4cb28b4827936f",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "53b33c927428dfa251ad8e974443fbc864eb76797170e4b1175ec4da0da3eddf",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "272e947e882f5503e27e12cc7df53b7c4f22d1cb24114a209b548b0544746dc9",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "f29c2dd4d11a880ce2aaa97260d3aa1b9197a943765feb0713dd723fe222f5d7",
     "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "6888a4d7073d871e052f9b562898adb01db421de908d6e1e3af4e7fee128a8bb",
@@ -276,8 +278,8 @@ flows、reactions、overflow/scrollBehavior；AI 通过 `get_prototype`、`set_p
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Mandatory HTML POC reading is now SKILL.md plus stage summaries under a byte budget.",
-  "evidence": "node --test packages/dsh-node-runtime/html-skill-loading.test.mjs: 6 pass (forced read 24038 B ordinary HTML, 24743 B Cobalt)"
+  "reason": "The Node/WASM archive now includes editable Workspace defaults and bundled offline shell resources.",
+  "evidence": "Package inventory test plus real CanvasKit Workspace pixel tests passed."
 }
 ```
 

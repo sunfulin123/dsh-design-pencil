@@ -14,6 +14,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   context.after(() => rm(root, { recursive: true, force: true }))
   const runtime = join(root, 'packages/dsh-node-runtime')
   const files = [
+    'workspace-template/default.op',
     'package.json', 'cli.mjs', 'offline-cli.mjs', 'document-file.mjs', 'document-store.mjs',
     'engine-session.mjs', 'node-host.mjs', 'static-assets.mjs', 'color-sampler.mjs', 'screenshot-renderer.mjs',
     'draft-recovery.mjs', 'document-history.mjs',
@@ -44,7 +45,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
     const path = join(runtime, file)
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, file === 'package.json' ? JSON.stringify({
-      name: '@sunfulin123/dsh-design-pencil-runtime', version: '0.8.5-synapse.18',
+      name: '@sunfulin123/dsh-design-pencil-runtime', version: '0.8.5-synapse.19',
       type: 'commonjs', engines: { node: '>=24' },
       dependencies: { 'quickjs-emscripten-core': '0.32.0', '@jitl/quickjs-wasmfile-release-sync': '0.32.0' },
     }) : file)
@@ -71,7 +72,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.equal(manifest.entrypoint, 'cli.mjs')
   assert.ok(manifest.files['offline-cli.mjs'])
   assert.equal(manifest.node, '>=24')
-  assert.equal(manifest.openPencilVersion, '0.8.5-synapse.18')
+  assert.equal(manifest.openPencilVersion, '0.8.5-synapse.19')
   assert.ok(manifest.files['wasm/op_dsh_engine_bg.wasm'])
   assert.ok(manifest.files['wasm/design-skill.md'])
   assert.ok(manifest.files['skills/synapse-design-html/scripts/capture-poc.mjs'])
@@ -95,6 +96,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.ok(manifest.files['web-bundle/op_host_web_bg.wasm'])
   assert.ok(manifest.files['web-bundle/assets/i18n/ja.json'])
   assert.ok(manifest.files['web-bundle/snippets/bridge.js'])
+  assert.ok(manifest.files['workspace-template/default.op'])
   assert.ok(manifest.files['node_modules/quickjs-emscripten-core/dist/index.js'])
   assert.ok(manifest.files['node_modules/@jitl/quickjs-wasmfile-release-sync/dist/index.js'])
   assert.ok(manifest.files['node_modules/@jitl/quickjs-ffi-types/dist/index.js'])

@@ -18,10 +18,10 @@ import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-export async function loadHeadlessLauncher() {
+async function runtimeModule(name) {
   const candidate = [
-    new URL("../../../chrome-cdp.mjs", import.meta.url),
-    new URL("../../../../../packages/dsh-node-runtime/chrome-cdp.mjs", import.meta.url),
+    new URL(`../../../${name}`, import.meta.url),
+    new URL(`../../../../../packages/dsh-node-runtime/${name}`, import.meta.url),
   ].find((item) => existsSync(fileURLToPath(item)));
   if (!candidate) {
     throw new PocStageError("The Synapse Chromium renderer module is unavailable", {
@@ -30,8 +30,11 @@ export async function loadHeadlessLauncher() {
       elapsedMs: 0,
     });
   }
-  const mod = await import(candidate.href);
-  return mod.launchHeadlessPage;
+  return import(candidate.href);
+}
+
+export async function loadHeadlessLauncher() {
+  return (await runtimeModule("chrome-cdp.mjs")).launchHeadlessPage;
 }
 
 export async function runPocCapturePlan({
@@ -251,7 +254,12 @@ export async function runPocCapturePlan({
             const outPath = resolve(baseDir, step.out);
             await mkdir(dirname(outPath), { recursive: true });
             await writeFile(outPath, png);
+            const fullWindow = !step.frame && !step.selector && !step.clip;
+            const workspaceView = inspect && fullWindow
+              ? await page.evaluate(`(${(await runtimeModule("workspace-view.mjs")).readWorkspaceView})()`)
+              : undefined;
             return {
+              ...(workspaceView && { workspaceView }),
               path: outPath,
               session: session.name,
               renderer: "Chromium",
