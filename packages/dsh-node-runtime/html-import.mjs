@@ -106,7 +106,7 @@ export async function convertHtmlToDocument({
       if (resolvedName) result.document.name = resolvedName;
       return { ok: true, ...result, renderMode: result.renderMode || 'browser-snapshot', ...summarizeImportedDocument(result.document) };
     } catch (error) {
-      if (!/Chromium browser is required/.test(error.message)) throw error;
+      if (error.code !== 'HTML_BROWSER_UNAVAILABLE') throw error;
     } finally { session.close(); }
   }
 

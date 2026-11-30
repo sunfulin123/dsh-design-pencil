@@ -109,7 +109,7 @@ export async function registerPageFonts(
   { fetcher, baseDir, fetchImpl = globalThis.fetch, signal },
 ) {
   const faces = loadedFaces(captures);
-  if (!faces.length) return { faces: [], warnings: [] };
+  if (!faces.length) return { faces: [], warnings: [], limitations: [] };
   const sourceBudget = AbortSignal.timeout(SOURCE_DOWNLOAD_BUDGET_MS);
   const fetchSource = (url, options) =>
     fetchImpl(url, {
@@ -119,6 +119,7 @@ export async function registerPageFonts(
   const linked = await linkedFontSources(captures, fetchSource, signal);
   const sources = [...captures.flatMap((capture) => capture.fontSources ?? []), ...linked.sources];
   const warnings = [...linked.warnings];
+  const limitations = [...linked.warnings];
   const results = [];
   const remote = [];
   const failedUrls = new Map();
@@ -168,7 +169,11 @@ export async function registerPageFonts(
       remote.push({ face, webOnly });
     }
   }
-  if (sourceBudget.aborted) warnings.push('Source font downloads reached the 25-second budget');
+  if (sourceBudget.aborted) {
+    const message = 'Source font downloads reached the 25-second budget';
+    warnings.push(message);
+    limitations.push(message);
+  }
   let outcomes = [];
   try {
     outcomes = remote.length
@@ -179,9 +184,9 @@ export async function registerPageFonts(
       : [];
   } catch (error) {
     signal?.throwIfAborted();
-    warnings.push(
-      `Font download failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    const message = `Font download failed: ${error instanceof Error ? error.message : String(error)}`;
+    warnings.push(message);
+    limitations.push(message);
   }
   outcomes.forEach((outcome, index) => {
     results.push({ ...outcome, source: 'google' });
@@ -202,6 +207,7 @@ export async function registerPageFonts(
       ...(icon ? { icon } : {}),
     })),
     warnings,
+    limitations,
   };
 }
 

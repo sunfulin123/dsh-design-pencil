@@ -131,7 +131,8 @@ export async function renderPage(page, network, url, viewport, options) {
   const warnings = [];
   const deadline = Date.now() + options.timeoutMs;
   await setViewport(page, viewport.width, viewport.height);
-  if (!(await navigate(page, network, url, deadline))) {
+  const idle = await navigate(page, network, url, deadline);
+  if (!idle) {
     warnings.push('network did not become idle before capture; late resources may be missing');
   }
   const settled = await page.evaluate(
@@ -153,7 +154,7 @@ export async function renderPage(page, network, url, viewport, options) {
       awaitPromise: true,
     });
   }
-  return { fullHeight, warnings };
+  return { fullHeight, warnings, ready: idle && settled?.ready === true };
 }
 
 async function captureViewport(page, network, url, viewport, options, extractorScript) {

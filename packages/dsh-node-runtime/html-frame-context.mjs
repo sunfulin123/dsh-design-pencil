@@ -227,6 +227,13 @@ function htmlFrameContext(maxDepth, maxFrames) {
     visit(document, []);
     return result;
   };
+  // Standard control state or an explicit capture contract determines activation.
+  const isSubmission = (el) =>
+    Boolean(el.closest('[data-op-capture-action="blocked"]')) ||
+    (['submit', 'image', 'reset'].includes(el.type) && Boolean(el.form)) ||
+    el.matches('a[download],area[download]');
+  const isInterfaceControl = (el) =>
+    el.matches('summary,[role="tab"],[aria-expanded],[aria-haspopup]:not([aria-haspopup="false"]),[aria-controls],[aria-pressed],[data-op-capture-action="interface"],a[href^="#"]');
   return {
     visible,
     stableSelector,
@@ -237,5 +244,7 @@ function htmlFrameContext(maxDepth, maxFrames) {
     name,
     projectToParent,
     boardRect,
+    isSubmission,
+    isInterfaceControl,
   };
 }

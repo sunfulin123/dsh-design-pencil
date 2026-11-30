@@ -22,6 +22,14 @@ export class OpenPencilMcpTransportError extends Error {
   uncertain = true;
 }
 
+/** The runtime returned a definite outcome for the tool call. */
+export class OpenPencilMcpToolError extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
+}
+
 function textFromContent(value) {
   if (!Array.isArray(value)) return '';
   const parts = [];
@@ -135,22 +143,22 @@ export function parseOpenPencilMcpResponse(tool, value) {
   if (!isRecord(value)) throw new Error(`OpenPencil MCP ${tool} returned an invalid JSON-RPC response`);
   if (isRecord(value.error)) {
     const message = optionalString(value.error.message) ?? JSON.stringify(value.error);
-    throw new Error(`OpenPencil MCP ${tool} failed: ${message}`);
+    throw new OpenPencilMcpToolError(`OpenPencil MCP ${tool} failed: ${message}`, value.error.code);
   }
   if (!isRecord(value.result)) throw new Error(`OpenPencil MCP ${tool} omitted its result`);
   const rawText = textFromContent(value.result.content);
-  const images = imagesFromContent(value.result.content);
   if (value.result.isError === true) {
-    throw new Error(`OpenPencil MCP ${tool} failed${rawText === '' ? '' : `: ${rawText}`}`);
+    const code = isRecord(value.result.structuredContent) ? value.result.structuredContent.error : undefined;
+    throw new OpenPencilMcpToolError(`OpenPencil MCP ${tool} failed${rawText === '' ? '' : `: ${rawText}`}`, code);
   }
   const { decoded, text } = decodeMcpTextPayload(rawText);
   if (isRecord(decoded) && decoded.applied === false) {
     const details = Array.isArray(decoded.errors)
       ? decoded.errors.map((err) => (typeof err === 'string' ? err : JSON.stringify(err))).join('; ')
       : text;
-    throw new Error(`OpenPencil MCP ${tool} did not apply${details === '' ? '' : `: ${details}`}`);
+    throw new OpenPencilMcpToolError(`OpenPencil MCP ${tool} did not apply${details === '' ? '' : `: ${details}`}`);
   }
-  return { tool, value: decoded, text, images };
+  return { tool, value: decoded, text, images: imagesFromContent(value.result.content) };
 }
 
 function validateMcpLoopbackOrigin(baseUrl, requireRootOrigin) {
@@ -209,12 +217,9 @@ export async function callOpenPencilMcp(options) {
     };
   } catch (error) {
     if (error instanceof OpenPencilMcpTransportError) throw error;
-    if (
-      error instanceof Error
-      && (error.message.startsWith(`OpenPencil MCP ${options.tool} failed`)
-        || error.message.startsWith(`OpenPencil MCP ${options.tool} did not apply`))
-    ) {
-      throw new Error(redactSecret(error.message, options.token));
+    if (error instanceof OpenPencilMcpToolError) {
+      const code = typeof error.code === 'string' ? redactSecret(error.code, options.token) : error.code;
+      throw new OpenPencilMcpToolError(redactSecret(error.message, options.token), code);
     }
     const message = redactSecret(error instanceof Error ? error.message : String(error), options.token);
     throw new OpenPencilMcpTransportError(`OpenPencil MCP ${options.tool} request did not complete: ${message}`);

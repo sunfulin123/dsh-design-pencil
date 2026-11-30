@@ -44,11 +44,27 @@ export class HtmlImportSession {
           boards: [],
           captures: [],
           warnings: [],
+          captureLimitations: [],
           actions: 0,
           elapsedMs: 0,
           document: { version: '1.0.0', children: [] },
         };
     if (this.#state.version !== 1) throw new Error('Unsupported HTML import checkpoint');
+    if (this.#state.captureLimitations === undefined) {
+      this.#state.captureLimitations = [];
+      const boardWarnings = new Set(this.#state.boards.flatMap((board) => board.warnings ?? []));
+      if (this.#state.warnings.some((warning) => !boardWarnings.has(warning)))
+        this.#limit('legacy-capture', 'Saved capture has unclassified warnings. Start a fresh capture to verify coverage.');
+      for (const board of this.#state.boards) {
+        board.limitations = board.warnings?.length
+          ? ['Saved board has unclassified warnings. Recapture it to verify coverage.']
+          : [];
+      }
+    }
+  }
+  #limit(kind, message) {
+    const limits = this.#state.captureLimitations ??= [];
+    if (!limits.some((limit) => limit.kind === kind)) limits.push({ kind, message });
   }
   async #source() {
     const source = await readHtmlStateSource(this.#options, this.#state.sourceFingerprint);
@@ -82,10 +98,10 @@ export class HtmlImportSession {
           } catch {
             permitted = false;
           }
-          if (!permitted)
-            this.#state.warnings.push(
-              'Source request/navigation blocked by isolated capture policy; coverage may be incomplete',
-            );
+          if (!permitted) {
+            this.#limit('blocked-request',
+              'Source request/navigation blocked by isolated capture policy; coverage may be incomplete');
+          }
           const command = permitted ? 'Fetch.continueRequest' : 'Fetch.failRequest';
           void page
             .send(command, {
@@ -130,16 +146,16 @@ export class HtmlImportSession {
     }
     return result.value;
   }
-  async #load({ page, url, viewport, network }, steps, signal, onReplay) {
+  async #load({ page, url, viewport, network }, steps, signal, onReplay, automatic) {
     const loaded = await renderPage(page, network, url, viewport, {
       timeoutMs: 10000,
       preserveViewport: true,
     });
-    if (loaded.warnings.some((w) => /did not become idle|did not become true/.test(w)))
+    if (!loaded.ready)
       throw new Error('Source did not become ready before capture');
     if (steps.length) {
       await onReplay?.();
-      await performSteps(page, steps, signal);
+      await performSteps(page, steps, signal, { automatic });
     }
     if (!(await network.wait(Date.now() + 3000))) throw new Error('State resources did not settle');
     await page.evaluate(
@@ -229,7 +245,7 @@ export class HtmlImportSession {
           reason: 'Browser unavailable; interactive coverage is unknown',
         },
       ];
-      this.#state.warnings.push(
+      this.#limit('static-fallback',
         'Browser unavailable; static CSS fallback cannot inspect interactive states',
       );
     }
@@ -245,7 +261,7 @@ export class HtmlImportSession {
       hidden: this.#state.hidden,
       scrollContainers: this.#state.scrollContainers,
       sourceEvidence: this.#state.sourceEvidence,
-      warnings: this.#state.warnings,
+      warnings: [...new Set([...this.#state.warnings, ...(this.#state.captureLimitations ?? []).map(({ message }) => message)])],
     });
   }
   async capture({
@@ -262,8 +278,8 @@ export class HtmlImportSession {
       this.#state.elapsedMs = 0;
       this.#state.boardWindowStart = this.#state.boards.length;
       this.#state.budgetExhausted = false;
-      this.#state.warnings = this.#state.warnings.filter(
-        (w) => !/^(Interface exploration|Action|Visual verification) budget exhausted$/.test(w),
+      this.#state.captureLimitations = this.#state.captureLimitations?.filter(
+        ({ kind }) => kind !== 'exploration-budget' && kind !== 'action-budget' && kind !== 'visual-budget'
       );
     }
     if (renewBudget)
@@ -317,7 +333,7 @@ export class HtmlImportSession {
           this.#state.elapsedMs + Date.now() - started >= 600000
         ) {
           this.#state.budgetExhausted = true;
-          this.#state.warnings.push('Interface exploration budget exhausted');
+          this.#limit('exploration-budget', 'Interface exploration budget exhausted');
           break;
         }
         const pending = this.#state.candidates.filter(
@@ -332,7 +348,7 @@ export class HtmlImportSession {
         if (!candidate) break;
         if (this.#state.actions + candidate.steps.length > 120) {
           this.#state.budgetExhausted = true;
-          this.#state.warnings.push('Action budget exhausted');
+          this.#limit('action-budget', 'Action budget exhausted');
           break;
         }
         this.#state.actions += candidate.steps.length;
@@ -340,7 +356,7 @@ export class HtmlImportSession {
         await progress('loading', candidate);
         try {
           await this.#load({ page, url, viewport, network }, candidate.steps, signal, () =>
-            progress('replaying', candidate),
+            progress('replaying', candidate), candidate.kind !== 'planned'
           );
           const evidence = await page.evaluate(
             framePageCall(inspectState, {
@@ -374,7 +390,7 @@ export class HtmlImportSession {
             32 * 1024 * 1024
           ) {
             this.#state.budgetExhausted = true;
-            this.#state.warnings.push('Capture evidence storage budget exhausted');
+            this.#limit('evidence-budget', 'Capture evidence storage budget exhausted');
             break;
           }
           const semanticSignature = hash([
@@ -416,10 +432,9 @@ export class HtmlImportSession {
           if (!root || !root.children?.length)
             throw new Error('Captured interface produced an empty board');
 
-          if (inventory.scrollContainers.length)
-            this.#state.warnings.push(
-              'Internal scroll containers require separate coverage; snapshot retains clipping',
-            );
+          const scrollLimitations = inventory.scrollContainers.length
+            ? ['Internal scroll containers require separate coverage; snapshot retains clipping']
+            : [];
           const board = {
             id: candidate.id,
             semanticSignature,
@@ -436,12 +451,13 @@ export class HtmlImportSession {
               base64: sourceShot.data,
             },
             evidence,
-            warnings: [...fonts.warnings, ...capture.warnings],
+            warnings: [...fonts.warnings, ...capture.warnings, ...scrollLimitations],
+            limitations: [...fonts.limitations, ...capture.warnings, ...scrollLimitations],
             structure: compareHtmlStateStructure(snapshot, root),
             visual: { status: 'unverified', reason: 'Converted-render comparison required' },
           };
           commitHtmlStateCapture(this.#state, candidate, board, document, evidenceSize);
-          this.#state.warnings.push(...fonts.warnings, ...capture.warnings);
+          this.#state.warnings.push(...board.warnings);
           this.#engine.restoreDocument(this.#state.document, this.#engine.snapshot().version);
         } catch (error) {
           signal?.throwIfAborted();
@@ -466,7 +482,7 @@ export class HtmlImportSession {
           boards: this.#state.boards,
           signal: combined,
         });
-      } else this.#state.warnings.push('Visual verification budget exhausted');
+      } else this.#limit('visual-budget', 'Visual verification budget exhausted');
     }
     this.#state.elapsedMs += Date.now() - started;
     return this.#result();

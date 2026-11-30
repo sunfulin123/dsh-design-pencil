@@ -261,6 +261,12 @@ test('verify-source excludes only task-output review/shots dirs, filters real ap
   assert.deepEqual(sources, [appHtml])
   assert.deepEqual(evidence, [join(root, 'DESIGN.md'), appHtml])
   assert.equal(inferSurfaceScope(sources, root), 'app')
+  await writeFile(appHtml, '<!doctype html><nav>勤務表</nav><main role="grid">担当者</main><footer>Privacy</footer>')
+  assert.equal(inferSurfaceScope(sources, root), 'app')
+  await writeFile(appHtml, '<!doctype html><nav>Links</nav><input placeholder="Search">')
+  assert.equal(inferSurfaceScope(sources, root), 'page')
+  assert.equal(inferSurfaceScope(sources, root, 'app'), 'app')
+
   assert.ok(!runCopyLint(sources, 'app').some(f => f.rule === 'copy-stat-strip'))
 
   // A real project directory with nested `src/review/` must NOT lose its source files

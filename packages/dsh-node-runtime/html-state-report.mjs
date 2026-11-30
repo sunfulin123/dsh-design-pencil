@@ -5,15 +5,17 @@ export function htmlStateResult(state, checkpoint) {
   const pendingCount = candidates.filter(
     (c) => !['captured', 'excluded'].includes(c.status),
   ).length;
-  const limitations = [...new Set(state.warnings)].filter((warning) => {
-    const recoveredFont = (state.fonts || []).some(
-      (face) => face.available && warning.startsWith(`Page font ${face.family} ${face.weight} `),
-    );
-    if (recoveredFont) return false;
-    return /blocked|Internal scroll|truncat|budget exhausted|missing font|font.*(?:failed|rejected|could not|limit|unavailable|unsupported)|pixels skipped|unresolved icon glyphs|could not locate some captured .* glyphs|resources may be missing|Frame .*(?:transformed viewport|produced no editable snapshot|could not be matched|raster evidence reached)/i.test(
-      warning,
-    );
-  });
+  const limitations = [
+    ...new Set([
+      ...(state.captureLimitations ?? []).map(({ message }) => message),
+      ...state.boards.flatMap((board) => board.limitations ?? []),
+      ...(state.fonts ?? []).filter((face) => !face.available)
+        .map(({ family, weight, italic }) => `Missing source font ${family} ${weight}${italic ? ' italic' : ''}`),
+    ]),
+  ];
+  if (state.captureLimitations === undefined && state.warnings.length > 0) {
+    limitations.push('Saved capture has unclassified warnings. Refresh its capture to verify coverage.');
+  }
   const frames = state.frames || [];
   for (const frame of frames) {
     if (frame.status === 'available') continue;
@@ -39,7 +41,7 @@ export function htmlStateResult(state, checkpoint) {
     }, 0),
     boards: state.boards,
     fonts: state.fonts || [],
-    warnings: [...new Set(state.warnings)],
+    warnings: [...new Set([...state.warnings, ...(state.captureLimitations ?? []).map(({ message }) => message)])],
     verification: { structureComplete, visualComplete },
     coverage: {
       complete: structureComplete,

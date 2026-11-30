@@ -39,8 +39,8 @@ export async function settlePage({ readyExpression, waitMs, maxWaitMs, preserveS
   try {
     if (document.fonts?.ready) await Promise.race([document.fonts.ready, sleep(2500)]);
   } catch {}
+  let ready = !readyExpression;
   if (readyExpression) {
-    let ready = false;
     while (Date.now() < deadline) {
       try {
         // oxlint-disable-next-line no-eval -- caller-supplied readiness probe for its own page
@@ -83,7 +83,7 @@ export async function settlePage({ readyExpression, waitMs, maxWaitMs, preserveS
   }
   if (waitMs > 0) await sleep(Math.min(waitMs, Math.max(0, deadline - Date.now())));
   await frames();
-  return { height: bottom(), warnings };
+  return { height: bottom(), ready, warnings };
 }
 
 /**

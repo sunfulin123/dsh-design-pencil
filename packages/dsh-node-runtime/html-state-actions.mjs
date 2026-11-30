@@ -2,7 +2,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { framePageCall } from './html-frame-context.mjs';
 
-function prepareAction(step, context) {
+function prepareAction({ step, automatic }, context) {
   const { doc, frames } = context.resolve(step.framePath);
   const hasTarget = step.selector || step.locator;
   const matches = hasTarget ? context.targets(doc, step).filter(context.visible) : [];
@@ -36,13 +36,10 @@ function prepareAction(step, context) {
     el.matches('input[type="file"]')
   )
     throw new Error('Action target is disabled or unsupported');
-  if (
-    /delete|remove|pay|purchase|send|submit|logout|sign.out|terminate|删除|支付|发送/i.test(
-      context.name(el),
-    ) ||
-    (el.type === 'submit' && el.closest('form'))
-  )
+  if (context.isSubmission(el))
     throw new Error('Business submission is not executed');
+  if (automatic && !context.isInterfaceControl(el))
+    throw new Error('Activation requires a source-grounded state plan');
 
   if (step.type === 'key') {
     el.focus();
@@ -111,7 +108,7 @@ async function waitForTarget(page, step, signal) {
   throw new Error('Wait target did not become uniquely visible within 3000ms');
 }
 
-export async function performSteps(page, steps, signal) {
+export async function performSteps(page, steps, signal, { automatic = false } = {}) {
   if (!Array.isArray(steps) || steps.length > 120) throw new Error('Invalid state action plan');
   for (const [index, step] of steps.entries()) {
     try {
@@ -138,7 +135,7 @@ export async function performSteps(page, steps, signal) {
           ].includes(step.value)
         )
           throw new Error('Unsupported state key');
-        const point = await page.evaluate(framePageCall(prepareAction, step));
+        const point = await page.evaluate(framePageCall(prepareAction, { step, automatic }));
         if (step.type === 'click' || step.type === 'hover') {
           await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
           if (step.type === 'click') {

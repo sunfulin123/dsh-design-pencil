@@ -252,14 +252,6 @@ export function check19Tells(ctx) {
       const m = re.exec(prose);
       if (m) tell(m.index, what, m[0]);
     }
-    const stock = [];
-    for (let i = 0; i < doc.tags.length; i++) {
-      const t = doc.tags[i];
-      if (t.close || t.name !== 'a') continue;
-      const label = plainText(innerOf(doc, i)?.inner || '').replace(/[\u2192\u203a\u00bb]|->/g, '').trim();
-      if (/^(learn more|read more|find out more|click here|more info|see more)$/i.test(label)) stock.push({ t, label });
-    }
-    if (stock.length >= 2) report(19, 'WARN', doc.file, stock[0].t.line, `stock link label "${stock[0].label}" x${stock.length}`, 'Say where each link goes: the thing it opens, in its own noun');
     for (let i = 0; i < doc.tags.length; i++) {
       const t = doc.tags[i];
       if (t.close || !/^h[1-6]$/.test(t.name)) continue;
@@ -308,8 +300,6 @@ export function check58Static(ctx) {
   }
 }
 
-export const SECOND_CTA = /^(learn more|see how it works|watch (the )?demo|get started|book a demo)$/i;
-
 export function check42TwoButton(ctx) {
   for (const doc of ctx.docs) {
     const h1 = doc.tags.findIndex((t) => !t.close && t.name === 'h1');
@@ -331,8 +321,6 @@ export function check42TwoButton(ctx) {
     const fillOf = (c) => { const decls = styleFor(ctx, c.cls, c.t.name, true); let raw = null; for (const d of decls) if (d.prop === 'background-color' || d.prop === 'background') raw = d.value; if (!raw || /--color-paper\b/.test(raw)) return false; const bg = resolveVars(raw, ctx.tokens); return !/^(none|transparent|inherit|initial|unset)$/i.test(bg.trim()) && !/transparent/i.test(bg) && !/var\(--color-paper/.test(raw); };
     const firstFilled = fillOf(controls[0]);
     if (firstFilled && fillOf(controls[1])) { report('F4', 'WARN', doc.file, controls[1].t.line, `two filled buttons side by side in the hero: "${trunc(controls[0].label, 20)}" and "${trunc(controls[1].label, 20)}"`, 'One filled primary per screen; the second action is outlined or a typographic link'); continue; }
-    if (!SECOND_CTA.test(controls[1].label) || !firstFilled) continue;
-    report(19, 'WARN', doc.file, controls[1].t.line, `the stock second action in the hero: "${trunc(controls[0].label, 20)}" then "${controls[1].label}"`, 'One action in the hero; the second button is the template speaking');
   }
 }
 

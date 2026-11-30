@@ -22,7 +22,7 @@ export function discoverInterfaces(_args, context) {
     },
   };
 
-  function discoverDocument(document, framePath, { visible, stableSelector, role, name }) {
+  function discoverDocument(document, framePath, { visible, stableSelector, role, name, isSubmission, isInterfaceControl }) {
     const location = document.defaultView.location;
     const getComputedStyle = (el) => document.defaultView.getComputedStyle(el);
     const url = location.pathname + location.search + location.hash;
@@ -57,7 +57,7 @@ export function discoverInterfaces(_args, context) {
     }
     const candidates = [];
     for (const el of document.querySelectorAll(
-      'button,[role="tab"],[role="button"],a[href],select,[onclick],[aria-controls],[aria-haspopup],summary',
+      'button,[role="tab"],[role="button"],a[href],select,[onclick],[aria-controls],[aria-haspopup],[aria-expanded],[aria-pressed],[data-op-capture-action],summary',
     )) {
       if (!visible(el) || el.matches(':disabled,[aria-disabled="true"]') || el.closest('[inert]'))
         continue;
@@ -93,24 +93,11 @@ export function discoverInterfaces(_args, context) {
           );
           if (match && (expected = stableSelector(match))) break;
         }
-      const dangerous =
-        /delete|remove|pay|purchase|send|submit|logout|sign.out|terminate|取消订单|删除|支付|发送/i.test(
-          label,
-        ) ||
-        (el.type === 'submit' && el.closest('form') !== null);
-      const tab =
-        el.getAttribute('role') === 'tab' ||
-        /(?:^|[\s_-])tab(?:$|[\s_-])/i.test(el.className || '');
-      const popup = el.hasAttribute('aria-haspopup') || el.tagName === 'SUMMARY';
+      const dangerous = isSubmission(el);
+      const tab = el.getAttribute('role') === 'tab';
+      const popup = el.matches('summary,[aria-haspopup]:not([aria-haspopup="false"])');
       const toggle = el.hasAttribute('aria-pressed');
-      const interfaceControl = Boolean(
-        expected ||
-        controls ||
-        tab ||
-        popup ||
-        el.hasAttribute('aria-expanded') ||
-        /\b(open|show|view|details|compare|settings|filters?|menu)\b/i.test(label),
-      );
+      const interfaceControl = isInterfaceControl(el);
       const safe = !dangerous && Boolean(selector || locator) && interfaceControl;
       const target = { ...scope, route: tab ? [url] : route, selector, locator };
       if (el.tagName === 'SELECT') {
@@ -139,7 +126,7 @@ export function discoverInterfaces(_args, context) {
         });
         continue;
       }
-      if (!interfaceControl && !toggle && !el.hasAttribute('onclick') && !dangerous) continue;
+
       candidates.push({
         label,
         kind: tab ? 'tab' : popup ? 'overlay' : toggle ? 'selection' : 'action',

@@ -8,7 +8,6 @@ const SLOP_WORDS = [
   'delve', 'game-changing', 'revolutionary', 'next-gen', 'synergy',
 ];
 
-const VAGUE_CTA_REGEX = /<(?:button|a)\b[^>]*>\s*(?:submit|click here|learn more|read more|go)\s*<\/(?:button|a)>/gi;
 
 export {collectSourceFiles,collectEvidenceFiles} from './poc-source-inventory.mjs';
 
@@ -36,11 +35,9 @@ export function inferSurfaceScope(files, reviewRoot = null, explicitScope = null
       || /<meta[^>]*\bname=["'](?:surface-mode|page-scope)["'][^>]*\bcontent=["'](?:app|operational|chat|workspace|dashboard)["']/i.test(html)) {
       return 'app';
     }
-    const hasAppShell = /<(?:aside|nav)\b/i.test(html)
-      && (/\brole=["'](?:log|tablist|tree|grid|dialog|Feed)["']/i.test(html)
-        || /<(?:textarea|input)\b[^>]*(?:placeholder|aria-label)=["'][^"']*(?:message|reply|search|command|filter|send|消息|回复|搜索)/i.test(html));
-    const hasMarketingFooter = /<footer\b[\s\S]*?(?:copyright|©|privacy|terms)/i.test(html);
-    if (hasAppShell && !hasMarketingFooter) return 'app';
+    if (/<(?:aside|nav)\b/i.test(html) && /\brole=["'](?:log|tablist|tree|grid|dialog|feed)["']/i.test(html)) {
+      return 'app';
+    }
   }
   return 'page';
 }
@@ -194,16 +191,6 @@ export function scanCopyAndSlop(files, surfaceScope = 'page') {
           message: `AI slop word "${word}" detected. Replace with plain, concrete product language.`,
         });
       }
-    }
-
-    for (const m of content.matchAll(VAGUE_CTA_REGEX)) {
-      findings.push({
-        severity: 'P2',
-        category: 'copy-lint',
-        rule: 'vague-cta-button',
-        location: rel,
-        message: `Vague CTA "${m[0].replace(/<[^>]+>/g, '').trim()}". Buttons should use Verb + Object (e.g., "Start free trial", "Export report").`,
-      });
     }
 
     // Hallmark Gate 63: Middle-dot-joined meta strings on marketing cards (operational app timestamps like "10:42 · Edited" are normal UI metadata)

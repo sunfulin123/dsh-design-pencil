@@ -80,21 +80,23 @@ CSS 引擎，结果 `renderMode:"static-css"` 并带警告；`renderMode:"browse
 `DSH_E2E_CHROME=1 node --test packages/dsh-node-runtime/html-import.test.mjs packages/dsh-node-runtime/html-fidelity.test.mjs`；
 真实验收用隔离 host 导入同一页面，再运行 `compare_html_fidelity`。
 
+自动交互探索基于原生控件语义与 `data-op-capture-action="interface"` 声明。普通控件需提供有来源证据的状态计划。原生表单提交、重置、下载和 `data-op-capture-action="blocked"` 控件不可执行。标签用于显示和精确定位。覆盖率读取捕获限制、字体可用性和板块验证状态。旧检查点里的无结构警告需重新采集才能建立覆盖证据。
+
 ## Provenance
 
 ```json
 {
   "version": 1,
   "status": "verified",
-  "task_id": "9b287c5c-ae9d-4d37-94e6-c7defdb0d8ed",
-  "verified_at": "2026-11-18T15:02:49.379977+00:00",
+  "task_id": "6adc0cff-62f1-4e68-8394-ee85aba9c891",
+  "verified_at": "2026-11-30T04:38:15.460079+00:00",
   "sources": {
     "packages/dsh-node-runtime/html-import-tool.mjs": "e29f82f5bf2ba6b90001b1e78cd92ab1ea14d7481ceb740fc4b676dfb046085a",
-    "packages/dsh-node-runtime/html-browser-capture.mjs": "c33d16405bee279cd0b7a30a3da78a4bd2401fba41eb146508568dc0397a0fc6",
+    "packages/dsh-node-runtime/html-browser-capture.mjs": "3273570619d0ff79fdf522cef496ddd74d0499c60a4fd3aaa204bb12bb740596",
     "packages/dsh-node-runtime/chrome-cdp.mjs": "ea055a90273ae6d7b14b3fed11f688f75d7a3e87ea77d88885eefe8869b5b229",
     "packages/dsh-node-runtime/html-snapshot-augment.mjs": "9a96a2a4ff1febf0e03c381f12ab9c67ac4ada067511a85d6a625cb21053ec41",
     "packages/dsh-node-runtime/html-fidelity.mjs": "55c6c80512f3258d5ec0d81168dc6bd3b548145b325fb632254cdbc0f0c8b097",
-    "packages/dsh-node-runtime/html-fonts.mjs": "749aec8750a2a048abc25867d58fdbbb1b96d3e3c5a7f6c7c2bb80f0419e72dc",
+    "packages/dsh-node-runtime/html-fonts.mjs": "0661504b236f649554bd911045aa854dade442fe324cf8cff75975d37cc8dd8f",
     "crates/op-dsh-engine/src/lib.rs": "3610d050386b7a649db82f2a0701c3e10077b51f488e1f92c6bb07f9de487ddf",
     "crates/op-mcp/src/import_common.rs": "b739cbb501f4371d2273a20936a2159fd551d2659aae745d5767b41a9ae9ebc2",
     "crates/op-html/src/lib.rs": "92ee7b634f6040768c4a8da30f4d425fa45396f68aa9092599498d793801ff52",
@@ -102,24 +104,24 @@ CSS 引擎，结果 `renderMode:"static-css"` 并带警告；`renderMode:"browse
     "crates/op-html/src/color.rs": "0edd593d19a9606b3c99f9b09c3b3691c4eac534f0cc3e7b01f0f4f0eab8c7b5",
     "crates/op-pen-loader/src/authored_geometry.rs": "64d1cb457ef5c4aab8d386811ebad6b7eb070d70f9df85571be1c40cb88b9a8d",
     "crates/op-editor-ui/src/widgets/canvas_viewport_layer_bounds.rs": "57cd63c964627896ded9c66cb5a8dd2a22918cd7086a6b2c13225c0721a1c408",
-    "packages/dsh-node-runtime/html-capture-page.mjs": "668a18d29b1ed30db659f891784e60dde91cab313ac99f0a17b3fe32d451ab3e",
+    "packages/dsh-node-runtime/html-capture-page.mjs": "bedf1306f69476784e4120186ec081176a14533162e3a36e7fe5599e1cbebd86",
     "packages/dsh-node-runtime/html-font-defaults.mjs": "b8449adf30f0257f864d1b6b5ceb42e0b77c49786389a008cb182229f26cde8a",
     "packages/dsh-node-runtime/html-font-stylesheets.mjs": "b0f449b2d03f1b085031f2e1839a3de72a40d158acb0be71b56e76ccc03836b2",
-    "packages/dsh-node-runtime/html-import.mjs": "90f3741f7f4b2122a7a960fe03def2ddd1e961184b994e32fb2f17261b5f87d8",
+    "packages/dsh-node-runtime/html-import.mjs": "28ab10d8190b7914d3f0af480e11ee96c78ec41b116df4c0ed93dc2b8bd32dd1",
     "packages/dsh-node-runtime/font-fetcher.mjs": "838ddc98cccc8554390fb6394fd32e2766c3250680f17348ae1dd891b5154fba",
     "packages/dsh-node-runtime/html-fonts.test.mjs": "049d124e0b54770d5d557096a7c4e2d9751a6b54368b1c316cb46132cccd2711",
     "packages/dsh-node-runtime/html-state-input.mjs": "857caf9117b36435116513c7ab2ab44308fe06b7aaeff3a163079feaea58406b",
     "packages/dsh-node-runtime/html-state-checkpoint.mjs": "9ec218611e9c0c5c784229124c905518ea303d66150de19a25adbe998d73293d",
-    "packages/dsh-node-runtime/html-state-report.mjs": "6b7994cee132e675eb62e002e8b17efaf25f403f016dac6c460e959c6389f576",
-    "packages/dsh-node-runtime/html-frame-context.mjs": "6c2bc5f4516b10b0ecbd0eeea93d9dc59bfab516d2b7b0f0b5c9e88e6efa7779",
+    "packages/dsh-node-runtime/html-state-report.mjs": "cde4dcbce4605be45ce6f8bbf77d97988d3f2bf80c54494208085c309e61b6f5",
+    "packages/dsh-node-runtime/html-frame-context.mjs": "5e6714914f466a5f2e79c8866ca74615e37658fd87ce3944bd6cf2e3d2a7214a",
     "packages/dsh-node-runtime/html-frame-snapshot.mjs": "f24e356fb4e56e271262abc2bc97323e5a331d02381c47def56bb58698e1849e",
-    "packages/dsh-node-runtime/html-state-resources.mjs": "be78ab22b8a0b510f8716c7a507e17252b40db3389a8a2425ee82c90a3a5b05d",
+    "packages/dsh-node-runtime/html-state-resources.mjs": "618993528625fcdf27d3be493b1d7ad9ce342a082114322b9000ddd522a0a651",
     "packages/dsh-node-runtime/html-frame-snapshot.test.mjs": "ba17a4b7a8a6c27c83298a7a731d8a94a1bd815497b014eff810445e7c951a6a",
-    "packages/dsh-node-runtime/html-state-discovery.mjs": "e95f6403c81d0c6fb30dcfa4e26c5c9d2d8cb9e9dfcd9c07f3f72247c5a7629b",
-    "packages/dsh-node-runtime/html-state-actions.mjs": "69cebeddcbccb6e1f99e3121efdb40c2663e59ee47708a295364121cbdcb3eab",
-    "packages/dsh-node-runtime/html-state-import.mjs": "17c0a1508d7139fbe5155fcbb25cd2759c39757c170aadf50ebc04e3b235fb23",
+    "packages/dsh-node-runtime/html-state-discovery.mjs": "53862748ace1b1ab4f1e2d22a61609ae57af0158ebd3c3d26d0e0195737c07b8",
+    "packages/dsh-node-runtime/html-state-actions.mjs": "f4f65f325747777f481217cdd0763b60ccb0a9d7bf1a79b94647648a94e63635",
+    "packages/dsh-node-runtime/html-state-import.mjs": "7150dc67970b792a5453c8ac930bdb42579fc3543900bc9505df3fb90b222418",
     "packages/dsh-node-runtime/html-state-groups.test.mjs": "6d8d26ad5f35080f187fb5170f04a29097506a886d0d549f14c1e0e389ee5af1",
-    "packages/dsh-node-runtime/html-state-import.test.mjs": "7865a2d0626aed66a7b8c80d914d0ec761e087eba8d7c3a5e83f1f04d53c1d2a",
+    "packages/dsh-node-runtime/html-state-import.test.mjs": "793c9e832f21579a05bcdd0a32fc0c5c0820246f25c93d7f57527f86b4dd63eb",
     "packages/dsh-node-runtime/html-state-visual.mjs": "2a56091139db33c016c2765cf3640ad72bcbe0e245e66ced4614466e6f9f07a4",
     "packages/dsh-node-runtime/html-state-visual.test.mjs": "0fe365420c1b90ada2d086aea9bc1c90bbd752e137d8954f779be1db8531138f",
     "crates/op-html/assets/snapshot-extractor.js": "48c054876effae68a17932a93f5337cb26ffdd7bc40c373365705c44abbbf654",
@@ -130,7 +132,7 @@ CSS 引擎，结果 `renderMode:"static-css"` 并带警告；`renderMode:"browse
     "packages/op-chrome-extension/scripts/check-extractor-sync.sh": "e50387f28da4a55d52248ea825cecd34994633ea92805c93a393ec4a2f90346a",
     "crates/op-html/src/snapshot_bundle.rs": "f1cab112c71590c65af50f4671f0f7b5e8918de361e4204924c8440189386154"
   },
-  "reason": "Document the shared browser bundle assembly and dedicated decoration source.",
-  "evidence": "The previous and new bundle produce identical full-page and subtree DOM snapshots. The extension copy matches the assembled Rust sources and both fragments pass lint."
+  "reason": "DOM action semantics and explicit capture limitations carry the runtime decisions.",
+  "evidence": "Japanese Chromium action regression and coverage test in html-state-import.test.mjs."
 }
 ```

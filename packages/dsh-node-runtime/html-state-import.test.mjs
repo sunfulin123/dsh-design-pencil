@@ -57,7 +57,7 @@ test(
   { skip: process.env.DSH_E2E_CHROME !== '1' },
   async (t) => {
     const session = new HtmlImportSession({
-      html: '<!doctype html><html><body><button onclick="document.getElementById(\'dynamic\').innerHTML=\'<button role=tab aria-controls=inside onclick=inside.hidden=false>Nested</button><section id=inside hidden>Nested content</section>\'">Open details</button><div id="dynamic"></div><div hidden id="unexplained">Unknown workflow</div><button onclick="fetch(location.href,{method:\'POST\'});this.textContent=\'Attempted\'">View summary</button></body></html>',
+      html: '<!doctype html><html><body><button data-op-capture-action="interface" onclick="document.getElementById(\'dynamic\').innerHTML=\'<button role=tab aria-controls=inside onclick=inside.hidden=false>Nested</button><section id=inside hidden>Nested content</section>\'">Open details</button><div id="dynamic"></div><div hidden id="unexplained">Unknown workflow</div><button data-op-capture-action="interface" onclick="fetch(location.href,{method:\'POST\'});this.textContent=\'Attempted\'">View summary</button></body></html>',
     });
     t.after(() => session.close());
     let result = await session.capture();
@@ -286,28 +286,46 @@ test(
   },
 );
 
-test('known unresolved resource failures block coverage and visual approval', () => {
-  for (const warning of [
-    'Font download failed: offline',
-    'Page font Custom 400 was rejected: invalid',
-    'Page font Custom 400 could not be loaded: denied',
-    'Linked font stylesheet could not be loaded: denied',
-    'Linked font stylesheet discovery reached its 8-sheet limit',
-    'Unresolved icon glyphs from Original Icon Font remain without captured pixels',
-  ]) {
-    const result = htmlStateResult(
-      {
-        candidates: [{ status: 'captured' }],
-        warnings: [warning],
-        boards: [{ structure: { status: 'verified' }, visual: { status: 'verified' } }],
-        document: { children: [] },
-      },
-      {},
-    );
-    assert.equal(result.coverage.complete, false, warning);
-    assert.equal(result.verification.visualComplete, false, warning);
-    assert.ok(result.coverage.limitations.includes(warning));
-  }
+test('coverage follows structured limitations regardless of warning text', () => {
+  const state = {
+    candidates: [{ status: 'captured' }],
+    warnings: ['Font download failed: incidental display text'],
+    captureLimitations: [],
+    boards: [{ structure: { status: 'verified' }, visual: { status: 'verified' }, limitations: [] }],
+    document: { children: [] },
+  };
+  assert.equal(htmlStateResult(state, {}).coverage.complete, true);
+  state.boards[0].limitations.push('画像を取得できませんでした');
+  assert.deepEqual(htmlStateResult(state, {}).coverage.limitations, ['画像を取得できませんでした']);
+  assert.equal(htmlStateResult(state, {}).verification.visualComplete, false);
+  state.boards[0].limitations = [];
+  state.fonts = [{ family: '和文', weight: 400, italic: false, available: false }];
+  assert.equal(htmlStateResult(state, {}).coverage.complete, false);
+  state.fonts[0].available = true;
+  assert.equal(htmlStateResult(state, {}).coverage.complete, true);
+});
+
+test('discovery and action replay use DOM evidence with Japanese and misleading labels', {
+  skip: process.env.DSH_E2E_CHROME !== '1',
+}, async (t) => {
+  const session = new HtmlImportSession({ html: `<!doctype html>
+    <button id="reveal" aria-controls="target" onclick="target.hidden = false">削除する</button>
+    <div id="target" role="tabpanel" hidden>勤務表の詳細</div>
+    <button id="unclassified" onclick="this.remove()">View details</button>
+    <button id="blocked" data-op-capture-action="blocked" onclick="this.remove()">開く</button>
+    <form><button id="submit" aria-controls="target">決定</button></form>` });
+  t.after(() => session.close());
+  const { candidates } = await session.analyze();
+  const find = (label) => candidates.find((candidate) => candidate.label === label);
+  assert.equal(find('削除する').safe, true);
+  assert.equal(find('View details').safe, false);
+  assert.equal(find('開く').safe, false);
+  assert.equal(find('決定').safe, false);
+  const result = await session.capture({ states: [{
+    id: 'blocked-plan', steps: [{ type: 'click', selector: '#blocked' }], expected: '#target',
+  }] });
+  assert.equal(result.coverage.states.find(({ id }) => id === 'blocked-plan').status, 'failed');
+  assert.match(JSON.stringify(result.document), /勤務表の詳細/);
 });
 
 test(
@@ -326,6 +344,7 @@ test(
     const checkpoint = first.checkpoint;
     checkpoint.boards[0].structure = { status: 'unverified' };
     checkpoint.boards[0].warnings = ['Font download failed: temporary offline'];
+    checkpoint.boards[0].limitations = ['temporary offline'];
     checkpoint.warnings.push('Font download failed: temporary offline');
     checkpoint.evidenceBytes = 32 * 1024 * 1024;
     checkpoint.boards[0].evidenceBytes = 20 * 1024 * 1024;

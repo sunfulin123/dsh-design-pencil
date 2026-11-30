@@ -27,5 +27,9 @@ export async function prepareHtmlStateFonts(snapshot, capture, known = [], { bas
   for (const face of registered.faces) faces.set(faceKey(face), face);
   const outcomes = [...faces.values()];
   const iconWarnings = applyUnresolvedIconFallbacks(snapshot, capture, outcomes);
-  return { faces: outcomes, warnings: [...registered.warnings, ...iconWarnings] };
+  return {
+    faces: outcomes,
+    warnings: [...registered.warnings, ...iconWarnings],
+    limitations: [...registered.limitations, ...iconWarnings],
+  };
 }
