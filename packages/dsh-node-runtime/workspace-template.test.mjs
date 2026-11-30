@@ -40,6 +40,20 @@ test('observed shell keeps the reviewed slot, local glyphs, names and theme colo
   assert.equal(slot.width, 896);
 });
 
+test('native paths preserve the icon padding, component bounds and reviewed rotation', () => {
+  const layers = [
+    { kind: 'asset', name: 'brand', url: 'https://prd-cdn-talkdesk.talkdesk.com/cdn-assets/latest/talkdesk/brand/main_brand/icon/talkdesk_icon.svg', x: 4, y: 8, width: 28, height: 28 },
+    { kind: 'glyph', name: 'collapse', glyph: 'last_page', x: 40, y: 8, width: 16, height: 16, color: '#333333', rotation: 180 },
+  ];
+  const { children: [, shell] } = workspaceTemplate({ width: 640, height: 480, content: { x: 0, y: 44, width: 640, height: 436 }, layers }).children[0];
+  const [collapse, ...brand] = shell.children;
+  assert.equal(collapse.rotation, 180);
+  assert(collapse.width < 16 && collapse.x > 40);
+  const base = brand.find(node => node.fill[0].color === '#5405bd');
+  assert(base);
+  assert(brand.some(part => part.x > base.x && part.y > base.y && part.width < base.width && part.height < base.height));
+});
+
 test('the local icon source set and OP font ship with the runtime', async () => {
   const assets = new URL('./workspace-template/', import.meta.url);
   const sources = JSON.parse(await readFile(new URL('sources.json', assets)));

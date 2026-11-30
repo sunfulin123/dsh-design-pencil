@@ -27,6 +27,8 @@ mod editor_scene;
 mod effects;
 mod layout_repair;
 mod layout_scene;
+mod prototype_layout;
+pub use prototype_layout::resolve_prototype_hit_bounds;
 mod legacy_payload_repair;
 mod library;
 #[cfg(any(test, not(feature = "skia-measure")))]

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from xml.etree import ElementTree
 from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
@@ -18,7 +19,9 @@ def number(v):
 def outline(draw, transform):
     pen = SVGPathPen(glyphs, ntos=number)
     draw(TransformPen(pen, transform))
-    return pen.getCommands()
+    bounds = BoundsPen(glyphs)
+    draw(TransformPen(bounds, transform))
+    return {"d": pen.getCommands(), "bounds": [round(v, 6) for v in bounds.bounds]}
 
 cmap = {name: chr(code) for code, name in font.getBestCmap().items()}
 icons = {}
@@ -42,7 +45,7 @@ for f in sorted(assets.glob("*.svg")):
         fill = path.get("fill")
         if path.get("class") == "cls-2":
             fill = re.search(r"\.cls-2\s*\{[^}]*fill:\s*(#[0-9a-fA-F]+)", f.read_text())[1]
-        shapes.append({"d": d, "color": fill or "#000000", "fillRule": path.get("fill-rule", "evenodd")})
+        shapes.append({**d, "color": fill or "#000000", "fillRule": path.get("fill-rule", "evenodd")})
     products[f.name] = shapes
 
 (assets / "vectors.json").write_text(json.dumps({"glyphs": icons, "products": products},

@@ -334,6 +334,15 @@ impl DesignEngine {
                 return error_reply(&format!("flowIndex {flow_idx} out of range"));
             }
         }
+        if steps.iter().any(|step| {
+            matches!(
+                step,
+                op_editor_core::prototype::SimulateStep::Click { node_id: None, .. }
+            )
+        }) {
+            let scene = op_pen_loader::editor_state_to_layout_scene(&self.state);
+            op_pen_loader::resolve_prototype_hit_bounds(&mut player.graph, &scene);
+        }
         let report = player.simulate(&steps);
         ok_reply(serde_json::to_value(report).unwrap_or_else(|_| json!({})))
     }

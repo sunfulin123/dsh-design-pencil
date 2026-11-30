@@ -300,6 +300,7 @@ test('three invalid receipts halt the turn and the checklist describes the evide
   const checklist = buildDraftChecklist([{ name: 'Chat' }]);
   assert.match(checklist.reviewFields.checks, /pass \| fail \| unverified \| not-applicable/);
   assert.match(checklist.reviewFields.actions, /verifiable \| visual-only \| not-implemented/);
+  assert.match(checklist.reviewFields.actions, /\{ screen, label, kind, nodeId, reaches \}/);
 });
 
 test('non-screenshot methods must be executed on the current version and multi-screen or shared-master edits require coverage', () => {

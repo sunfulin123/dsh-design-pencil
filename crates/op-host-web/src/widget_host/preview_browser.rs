@@ -127,6 +127,9 @@ impl WidgetHost {
         if let Some(scene) = self.preview_browser.canvas_scene.as_mut() {
             if let Some(page) = scene.pages.get_mut(page_index) {
                 page.children.append(&mut built);
+                if let Some(preview) = self.preview.as_mut() {
+                    op_pen_loader::resolve_prototype_hit_bounds(&mut preview.player.graph, scene);
+                }
             }
         }
     }

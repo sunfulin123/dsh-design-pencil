@@ -212,3 +212,24 @@ fn prototype_tools_set_flows_reactions_scroll_and_simulate_with_single_step_undo
     assert_eq!(missing["isError"], true, "{missing}");
     assert!(missing.to_string().contains("nodeId"), "{missing}");
 }
+
+#[test]
+fn pointer_click_reaches_the_rendered_row_in_an_auto_layout_stack() {
+    let mut engine = DesignEngine::new();
+    engine.load_document(r#"{"version":"1.0","children":[
+        {"id":"home","type":"frame","x":300,"y":80,"width":240,"height":160,"layout":"vertical","children":[
+            {"id":"first","type":"frame","width":240,"height":60},
+            {"id":"second","type":"frame","width":240,"height":60,"reactions":[{"trigger":{"type":"ON_CLICK"},"actions":[{"type":"NODE","navigation":"NAVIGATE","destinationId":"detail"}]}]}
+        ]},{"id":"detail","type":"frame","x":600,"width":240,"height":160}
+    ]}"#).unwrap();
+    for (y, expected) in [(30, "home"), (90, "detail")] {
+        let response = call(
+            &mut engine,
+            "simulate_prototype",
+            json!({
+                "startNodeId":"home", "steps":[{"type":"click", "x":120, "y":y}]
+            }),
+        );
+        assert_eq!(response["structuredContent"]["currentScreenId"], expected);
+    }
+}

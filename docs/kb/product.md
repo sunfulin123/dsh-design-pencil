@@ -164,6 +164,8 @@ CanvasKit 快照缓存，支持 Figma `SECTION` 子画板展开、Flows/画板�
 flows、reactions、overflow/scrollBehavior；AI 通过 `get_prototype`、`set_prototype`、`set_reactions`、
 `set_scroll_behavior`、`simulate_prototype` 编写并自检原型。复验见 [命令入口](../../COMMANDS.md#原型与-present)。
 
+Present 与坐标形式的 `simulate_prototype` 共用画板最终布局中的点击区域，自动布局中的原型链接按实际显示的位置命中。
+
 ## 网页导入
 
 `import_html` / `import_html_url` 默认在 headless Chrome 中渲染页面再导入计算布局（脚本内容、
@@ -182,8 +184,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "e4597a80-eb30-46ff-8b4d-220e85ec493b",
-  "verified_at": "2026-11-30T10:18:56.826891+00:00",
+  "task_id": "49dabcfe-60fc-4e23-bfea-ac947f43cfb2",
+  "verified_at": "2026-11-30T12:24:20.109019+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -206,7 +208,7 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "crates/op-ai-skills/skills/synapse-design-html/scripts/capture-poc.mjs": "32f914b3104e84b4f5ef7d867ba08d6bb61fd2bba683faff1877906e78be3426",
     "packages/dsh-node-runtime/selection-visual-evidence.mjs": "25f99b077d23174e6390fe61378ae02a384d737548739b8177cab6c0103a7f2d",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "packages/dsh-node-runtime/draft-review-gate.mjs": "e73282d119171b72a771c9c3e4507d324bf25623ea1474fec7869bcc6a9e0128",
+    "packages/dsh-node-runtime/draft-review-gate.mjs": "7c99e71f2464e3d61091a3e81636b95a90cf74c67ee06e2221b47a6457613ffe",
     "packages/dsh-node-runtime/poc-evidence-validator.mjs": "670ef4888077dca2a8e56c8bfc41ddde0b8ed619e0dc787286e2f48132670f4a",
     "scripts/stage-dsh-runtime.mjs": "9a6c5ae637b0ec26a7ce58743c5bcd39eda6034e2ad7174136c07cecb4243917",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
@@ -278,8 +280,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "The Node/WASM archive now includes editable Workspace defaults and bundled offline shell resources.",
-  "evidence": "Package inventory test plus real CanvasKit Workspace pixel tests passed."
+  "reason": "Present resolves auto-layout hit bounds from the same scene used for rendering.",
+  "evidence": "Stack coordinate regression and production WASM replay of 40 published staffing cells."
 }
 ```
 

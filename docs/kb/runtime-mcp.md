@@ -209,7 +209,7 @@ Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到�
 
 ## Editable Cobalt Workspace boards
 
-The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. Additional state boards reference the master by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
+The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. Additional state boards reference the master by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
 
 Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs packages/dsh-node-runtime/package.test.mjs`.
 
@@ -219,8 +219,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
 {
   "version": 1,
   "status": "verified",
-  "task_id": "e4597a80-eb30-46ff-8b4d-220e85ec493b",
-  "verified_at": "2026-11-30T10:17:02.939563+00:00",
+  "task_id": "a850e305-689d-47d6-a75f-b902f8516ce0",
+  "verified_at": "2026-11-30T12:38:33.477668+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -243,7 +243,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "6eae3e2787b24f6eb2951ba0435301782aa88893b396518478f672d7f2e40623",
+    "packages/bun.lock": "7d93afff48329f08aa3a28831cd427a5b11690f5b80afdabcf4e531792742085",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -382,8 +382,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Document the offline Workspace master, content slot and native state-board reuse.",
-  "evidence": "node --test packages/dsh-node-runtime/workspace-template.test.mjs packages/dsh-node-runtime/package.test.mjs; engine and staged payload checks passed."
+  "reason": "Version promotion preserves the documented schema 2 manifest and release staging contract.",
+  "evidence": "Package and release-tag tests passed with runtime version 0.8.5-synapse.20."
 }
 ```
 

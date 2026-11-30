@@ -547,7 +547,8 @@
     "height": 16,
     "glyph": "last_page",
     "color": "#1c2023",
-    "nodes": 1
+    "nodes": 1,
+    "rotation": 180
   },
   {
     "kind": "rect",

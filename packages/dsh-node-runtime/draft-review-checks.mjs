@@ -218,7 +218,7 @@ function checkOneAction(entry, index, ctx) {
   const reaches = text(entry.reaches);
   if (authoredNodeId(nodeId, ctx.nodesById) === undefined || !ctx.nodesById.has(reaches)) {
     return {
-      issue: `review.actions "${label}" is marked verifiable and must name an existing control nodeId and the target nodeId it reaches.`,
+      issue: `review.actions "${label}" requires nodeId (existing clicked control ID) and reaches (existing destination ID) for kind verifiable.`,
     };
   }
   if (screenContainers instanceof Set && screenContainers.size > 0 && !isInsideAny(nodeId, screenContainers, ctx.nodesById)) {

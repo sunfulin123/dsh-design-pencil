@@ -201,6 +201,10 @@ impl WidgetHost {
             self.now_ms,
         ) {
             Ok(mut session) => {
+                op_pen_loader::resolve_prototype_hit_bounds(
+                    &mut session.player.graph,
+                    &self.layout_scene,
+                );
                 session.set_now_ms(self.now_ms);
                 self.editor_state.editor_ui.preview.warnings = session.warnings().to_vec();
                 self.preview = Some(session);

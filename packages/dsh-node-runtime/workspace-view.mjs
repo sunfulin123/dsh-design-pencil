@@ -32,7 +32,9 @@ export function readWorkspaceView() {
       return;
     }
     if (el.tagName === 'I' && style.fontFamily.includes('Material-Icons-TD')) {
-      add('glyph', { glyph: el.textContent.trim(), color: color(style.color) });
+      const m = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform);
+      const rotation = Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI);
+      add('glyph', { glyph: el.textContent.trim(), color: color(style.color), ...(rotation && { rotation }) });
       return;
     }
     const fill = color(style.backgroundColor);
@@ -46,10 +48,30 @@ export function readWorkspaceView() {
       range.selectNodeContents(child);
       const r = range.getBoundingClientRect();
       if (!r.width || !r.height || r.right < origin.left || r.x >= origin.right) continue;
+      const lines = range.getClientRects();
+      if (lines.length > 1 && lines[0].top !== lines[lines.length - 1].top) {
+        const byLine = new Map();
+        for (let i = 0; i < child.length; i++) {
+          range.setStart(child, i); range.setEnd(child, i + 1);
+          const y = range.getBoundingClientRect().top;
+          byLine.set(y, (byLine.get(y) || '') + child.data[i]);
+        }
+        const text = [...byLine.values()].map(line => line.trim()).filter(Boolean).join('\n');
+        add('text', { ...box(r), content: text, size: parseFloat(style.fontSize), weight: style.fontWeight,
+          color: color(style.color), lineHeight: parseFloat(style.lineHeight) / parseFloat(style.fontSize) });
+        continue;
+      }
       add('text', { ...box(r), content: child.textContent.trim(), size: parseFloat(style.fontSize),
         weight: style.fontWeight, color: color(style.color) });
     }
   }
   visit(win);
-  return { width: origin.width, height: origin.height, content: box(app.getBoundingClientRect()), layers };
+  const rail = win.querySelector('.ws-dock__scroll');
+  const buttons = rail ? [...rail.querySelectorAll('.ws-dock-button')] : [];
+  const last = buttons.at(-1), previous = buttons.at(-2);
+  const icon = last?.querySelector('.ws-svg, i');
+  const menu = icon && previous && { ...box(icon.getBoundingClientRect()),
+    step: last.getBoundingClientRect().top - previous.getBoundingClientRect().top,
+    bottom: rail.getBoundingClientRect().bottom - origin.y, color: color(getComputedStyle(icon).maskImage !== 'none' ? getComputedStyle(icon).backgroundColor : getComputedStyle(icon).color) };
+  return { width: origin.width, height: origin.height, content: box(app.getBoundingClientRect()), layers, ...(menu && { menu }) };
 }

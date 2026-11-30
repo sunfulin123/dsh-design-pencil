@@ -17,25 +17,38 @@ function loadDefaultLayers() {
 }
 const round = n => Math.round(n * 100) / 100;
 const solid = color => [{ type: 'solid', color }];
-function path(name, box, d, color, rule) {
+function path(name, box, { d, bounds }, color, rule) {
   const size = Math.min(box.width, box.height);
   const scaled = d.replace(/-?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi, n => String(round(Number(n) * size)));
-  return { ...box, name, type: 'path', d: scaled, fillRule: rule, fill: solid(color) };
+  const [left, top, right, bottom] = bounds;
+  return { name, type: 'path', x: round(box.x + (box.width - size) / 2 + left * size),
+    y: round(box.y + (box.height - size) / 2 + top * size),
+    width: round((right - left) * size), height: round((bottom - top) * size),
+    d: scaled, fillRule: rule, fill: solid(color) };
 }
 function nodesFor(layer) {
   const { kind, name, x, y, width, height, color } = layer;
   const box = { x: round(x), y: round(y), width: round(width), height: round(height) };
   if (kind === 'text') return [{ ...box, type: 'text', name: layer.content, content: layer.content, fontFamily: 'Roboto',
-    fontSize: layer.size, fontWeight: layer.weight, textGrowth: 'auto', fill: solid(color) }];
+    fontSize: layer.size, fontWeight: layer.weight, ...(layer.lineHeight && { lineHeight: layer.lineHeight }), textGrowth: 'auto', fill: solid(color) }];
   if (kind === 'rect') return [{ ...box, type: 'rectangle', name, cornerRadius: layer.radius,
     ...(layer.fill && { fill: solid(layer.fill) }),
     ...(layer.border && layer.stroke && { stroke: { thickness: layer.border, align: 'inside', fill: solid(layer.stroke) } }) }];
   vectors ??= asset('vectors.json');
   if (kind === 'glyph' && Object.hasOwn(vectors.glyphs, layer.glyph)) {
-    return [path(layer.glyph, box, vectors.glyphs[layer.glyph], color, 'nonzero')];
+    const node = path(layer.glyph, box, vectors.glyphs[layer.glyph], color, 'nonzero');
+    if (layer.rotation) {
+      const radians = layer.rotation * Math.PI / 180;
+      const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+      const dx = node.x + node.width / 2 - cx, dy = node.y + node.height / 2 - cy;
+      node.x = round(cx + dx * Math.cos(radians) - dy * Math.sin(radians) - node.width / 2);
+      node.y = round(cy + dx * Math.sin(radians) + dy * Math.cos(radians) - node.height / 2);
+      node.rotation = layer.rotation;
+    }
+    return [node];
   }
   if (kind === 'asset' && Object.hasOwn(sources, layer.url)) {
-    return vectors.products[sources[layer.url]].map(shape => path(sources[layer.url], box, shape.d, color || shape.color, shape.fillRule));
+    return vectors.products[sources[layer.url]].map(shape => path(sources[layer.url], box, shape, color || shape.color, shape.fillRule));
   }
   throw new Error('Workspace template has an unsupported shell asset');
 }
@@ -50,7 +63,7 @@ export function workspaceTemplate(view) {
     if (![layer.x, layer.y, layer.width, layer.height].every(Number.isFinite)) throw new Error('Invalid Workspace layer geometry');
     return defaultLayers.get(JSON.stringify(layer)) ?? nodesFor(layer);
   });
-  const chrome = { type: 'frame', name: 'Cobalt Workspace shell', layout: 'none', clipContent: true, reusable: true,
+  const chrome = { type: 'frame', name: 'Cobalt Workspace shell', role: 'cobalt-workspace-shell', layout: 'none', clipContent: true, reusable: true,
     width, height, children: children.reverse() };
   const slot = { type: 'frame', name: 'Application content', layout: 'vertical', x: round(content.x), y: round(content.y),
     width: round(content.width), height: round(content.height), clipContent: true };
@@ -80,3 +93,13 @@ export function workspaceBoardScript(document, { existingRoot, shellId } = {}) {
 }
 
 export function defaultWorkspaceDocument() { return asset('default.op'); }
+
+/** Add one bundled glyph in the next free dock slot using only template-owned geometry. */
+export function workspaceMenuIconScript(shellId, menu, glyph, count) {
+  vectors ??= asset('vectors.json');
+  if (!Object.hasOwn(vectors.glyphs, glyph)) throw new Error('Unknown bundled Cobalt menu glyph');
+  const y = menu.y + (count + 1) * menu.step;
+  if (!(menu.step > 0 && y + menu.height <= menu.bottom)) throw new Error('The reviewed dock has no free menu slot');
+  const node = path('Cobalt menu icon: ' + glyph, { ...menu, y }, vectors.glyphs[glyph], menu.color, 'nonzero');
+  return `const menuIcon=I(${JSON.stringify(shellId)},${JSON.stringify(node)}); M(menuIcon,${JSON.stringify(shellId)},0);`;
+}
