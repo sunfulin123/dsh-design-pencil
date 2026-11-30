@@ -2,17 +2,25 @@ import { createHash, randomUUID } from 'node:crypto'
 import { open, readFile, rename, stat, unlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
-function businessSlug(name) {
+function normalizedSlug(name) {
   const normalized = name.normalize('NFKC').toLowerCase().trim().replace(/^\/synapse-design(?:\s+|$)/u, '')
-  const slug = normalized.replace(/[^\p{Letter}\p{Mark}\p{Number}]+/gu, '-').replace(/^-|-$/gu, '')
-  return Array.from(slug).slice(0, 56).join('').replace(/-$/u, '') || 'design'
+  return normalized.replace(/[^\p{Letter}\p{Mark}\p{Number}]+/gu, '-').replace(/^-|-$/gu, '')
 }
 
-function taskFolder(kind, name, taskId) {
+function businessSlug(name) {
+  const slug = normalizedSlug(name)
+  return slug.length <= 32 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}$/u.test(slug) ? slug : 'design'
+}
+
+function legacySlug(name) {
+  return Array.from(normalizedSlug(name)).slice(0, 56).join('').replace(/-$/u, '') || 'design'
+}
+
+function taskFolder(kind, slug, taskId) {
   if (kind !== 'html-design' && kind !== 'op-design') throw new TypeError('Invalid design task kind')
   if (typeof taskId !== 'string' || taskId.length === 0) throw new TypeError('A generated design requires a task identity')
   const hash = createHash('sha256').update(taskId).digest('hex').slice(0, 12)
-  return `${businessSlug(name)}-${hash}`
+  return `${slug}-${hash}`
 }
 
 /**
@@ -20,17 +28,28 @@ function taskFolder(kind, name, taskId) {
  * handoff evidence. Derived from the business name and the immutable task identity.
  */
 export function designTaskDirectory(kind, name, taskId) {
-  return join('.synapse', kind, 'artifacts', taskFolder(kind, name, taskId))
+  return join('.synapse', kind, 'artifacts', taskFolder(kind, businessSlug(name), taskId))
 }
 
 /** Workspace-relative folder for the same task's temporary review data, which the host deletes after 72 hours. */
 export function designTempDirectory(kind, name, taskId) {
-  return join('.synapse', kind, 'temp', taskFolder(kind, name, taskId))
+  return join('.synapse', kind, 'temp', taskFolder(kind, businessSlug(name), taskId))
 }
 
 /** Folder an earlier release used for the same task; read only to continue a task created there. */
 export function legacyDesignTaskDirectory(kind, name, taskId) {
-  return join('.synapse', kind, 'tasks', taskFolder(kind, name, taskId))
+  return join('.synapse', kind, 'tasks', taskFolder(kind, legacySlug(name), taskId))
+}
+
+/** Prior artifacts/temp pair, when its old slug differs. Only reuse it if the artifacts folder exists. */
+export function legacyDesignArtifactDirectories(kind, name, taskId) {
+  const prior = legacySlug(name)
+  if (prior === businessSlug(name)) return undefined
+  const folder = taskFolder(kind, prior, taskId)
+  return {
+    taskDirectory: join('.synapse', kind, 'artifacts', folder),
+    temporaryDirectory: join('.synapse', kind, 'temp', folder),
+  }
 }
 
 /** Place a new OP in its task directory. Use literal paths for existing files. */

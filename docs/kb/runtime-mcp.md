@@ -181,7 +181,7 @@ UI 持久化动作未确认不能提前发布；预设异步读取必须保持�
 主题预设加载走 Node 设计事务与 draft autosave，再由常规同步拉回浏览器。
 嵌入式编辑器遇到同步冲突时将决定权交给宿主，不自动接受远端覆盖本地画布。宿主可请求 `op-bridge/snapshot` 的 `recovery` 用途，读取浏览器当前画布及版本，即使处于冲突状态。回执沿用 `snapshot-result`；读取不推送守护进程、不解除冲突，也不写入源文件。独立浏览器的服务器权威同步仍使用既有恢复逻辑。
 
-The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. The folder name is a safe business slug and twelve hexadecimal digits of the SHA-256 task hash. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path. With `--temp`, [`review-poc.mjs`](../../crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs) writes development runs, review plans and history outside the task directory and keeps only the current final run in `<task>/evidence/`, which the source inventory excludes; without it every run stays in `<task>/review/`.
+The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. Discovery supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path. With `--temp`, [`review-poc.mjs`](../../crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs) writes development runs, review plans and history outside the task directory and keeps only the current final run in `<task>/evidence/`, which the source inventory excludes; without it every run stays in `<task>/review/`.
 
 A managed `.op` editor opts in to the refresh bridge through `managedRefresh` on initialization. The accessible refresh button sits left of Palette on the CanvasKit top bar. It sends `op-shell/refresh-canvas`; the host supplies busy and result feedback through `op-bridge/refresh-state`. `op-bridge/refresh-canvas` pulls once over the existing daemon channel. The browser rechecks the document revision and local dirty state before applying, and returns the status and applied canvas identity to the requesting host. The host may send `savedVersion` only for a confirmed disk-and-daemon update; the browser acknowledges the exact matching synced revision as saved. Managed pulls retain viewport, page identity, and valid selection, and page or camera changes alone do not write back to the daemon. A managed save snapshot returns `daemonVersion` for its exact synchronized revision, allowing the host to reject a stale file write. The `recovery` snapshot reports whether its captured revision was dirty. See [the refresh implementation](../../crates/op-host-web/src/live_sync_apply.rs).
 
@@ -207,9 +207,11 @@ POC review 的开发和正式模式共用有界 Chromium runner：开发模式�
 
 Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到的工具拒绝保留错误类型和错误码。未完成的传输以独立错误类型表示。HTML 验证器按声明的 scope 或 DOM 结构选择页面类型。
 
+The runtime supplies discovery entry, standalone choice and canvas continuation text through `design-stage-text.mjs`. The host chooses the stage and supplies the runtime skill version.
+
 ## Editable Cobalt Workspace boards
 
-The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. Additional state boards reference the master by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
+The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. On a desktop Workspace the fixed secondary navigation and application share one rounded perimeter. The rim and drawer toggle render above opaque business content. Additional state boards reference the shell and foreground by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
 
 Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs packages/dsh-node-runtime/package.test.mjs`.
 
@@ -219,8 +221,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
 {
   "version": 1,
   "status": "verified",
-  "task_id": "a850e305-689d-47d6-a75f-b902f8516ce0",
-  "verified_at": "2026-11-30T12:38:33.477668+00:00",
+  "task_id": "afa4d5b1-1adf-42e0-92f2-e8a03481047d",
+  "verified_at": "2026-11-30T14:55:40.565720+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -243,7 +245,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "7d93afff48329f08aa3a28831cd427a5b11690f5b80afdabcf4e531792742085",
+    "packages/bun.lock": "1e0ccd54d62f593d50473683ec572d05b702bb26d6c8ac2e1003c98c53f7c5f3",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -265,7 +267,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "crates/op-dsh-engine/src/asset_semantics.rs": "e824cc1cae2126e23c8c556a521a01a70a5858d4ce8739df4086ca1dda6ffdae",
     "packages/dsh-node-runtime/ai-design-loop.test.mjs": "036abb2cb44f0734fd800c67a76e06350bc903366ead9cacc1e254b375f96233",
     "crates/op-ai-skills/src/synapse_op_design.rs": "aa71e21aa11fe61021cf114de84833a9076225ba501d082224edbe02dffc1529",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "ab6455e4826a8ccef5a3f826572f258e97a029f4ce412de044a2313f3eb9a1fd",
+    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
     "crates/op-dsh-engine/src/tool_catalog/ai_prompt_catalog.rs": "001400e5d2ba40d26fbcca1c4f402f5f73378ac807d80fab18b0d7d0456a8d73",
     "crates/op-dsh-engine/src/asset_catalog.rs": "0ccc4df25086e05e929cc9e2f359a95f8eadc611cd4053043bb0f4f8651e365d",
     "crates/op-mcp/src/design_agent_prompt_tool.rs": "2fccbe503a95c1d44a47fab5b37180daee3807930d41095000a7ed4e0fa9dd8b",
@@ -318,7 +320,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/dsh-node-runtime/canvaskit-scene-env.mjs": "6d8ce6115d9d6ca0605289f8b672bc39cb4229d9e6d00616a5f128c5294e9131",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
     "packages/dsh-node-runtime/draft-quality-gate.mjs": "0a1bf50c9e769c11802e6a6f345ac69a3ed7ee325e78b9b2616103da3e10ce2a",
-    "packages/dsh-node-runtime/document-file.mjs": "6597b4f3fac86513142eef9d19c8ff154724ec33925e6dad192f6e303da39add",
+    "packages/dsh-node-runtime/document-file.mjs": "7a065145cf8b752d3a1305bef905ad43529873d08a6f512dd2b13aa586c1eada",
     "packages/dsh-node-runtime/managed-mcp-client.mjs": "0ad601c3f1db060877b115f3afbec0c9d30ec6c0523fea22bc5e2b0666bb7be8",
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
@@ -382,8 +384,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Version promotion preserves the documented schema 2 manifest and release staging contract.",
-  "evidence": "Package and release-tag tests passed with runtime version 0.8.5-synapse.20."
+  "reason": "Only the version changes in the release inputs; the staged archive and its manifest keep their documented layout.",
+  "evidence": "Package staging, CanvasKit workspace render and release policy tests passed."
 }
 ```
 

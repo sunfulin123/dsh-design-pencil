@@ -25,7 +25,7 @@ export function readWorkspaceView() {
         style.visibility === 'hidden' || style.opacity === '0' || el.tagName === 'IFRAME') return;
     const bounds = box(rect);
     const name = el.getAttribute('aria-label') || el.getAttribute('data-testid') || el.classList[0] || el.localName;
-    const add = (kind, fields) => layers.push({ kind, name, ...bounds, ...fields });
+    const add = (kind, fields) => layers.push({ kind, name, ...bounds, ...(el.closest('.ws-drawer-toggle') && { drawerToggle: true }), ...fields });
     const mask = style.maskImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
     if (el.tagName === 'IMG' || mask) {
       add('asset', { url: mask || el.src, color: mask ? color(style.backgroundColor) : undefined });
@@ -40,7 +40,7 @@ export function readWorkspaceView() {
     const fill = color(style.backgroundColor);
     const stroke = color(style.borderTopColor);
     const border = parseFloat(style.borderTopWidth);
-    if (fill || (border && stroke)) add('rect', { fill, border, stroke, radius: parseFloat(style.borderTopLeftRadius) });
+    if (fill || (border && stroke)) add('rect', { fill, border, stroke, radius: parseFloat(style.borderTopLeftRadius), ...(el.classList.contains('ws-areas') && { radii: [style.borderTopLeftRadius, style.borderTopRightRadius].map(parseFloat) }) });
     for (const child of el.childNodes) {
       if (child.nodeType === Node.ELEMENT_NODE) { visit(child); continue; }
       if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim()) continue;

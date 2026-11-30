@@ -14,6 +14,8 @@ HTML POC 开发检查优先通过 Browser Use 操作已有本地服务的可见�
 
 ## AI 设计风格
 
+新建设计任务时，模型在已有的需求理解步骤为业务场景拟定简短的英文中划线名称。HTML 交付、临时验收目录和默认画布文件共用这个任务名。
+
 New OP designs use English for copy, node names and metadata. The authoring guide asks the model to provide a name and design note for every node, with purpose, accessibility and interaction details where applicable. The inspector uses English for inferred metadata and preserves supplied metadata. The build and review prompts describe the per-node checks.
 
 New OP designs, imports, and HTML prototypes use business-named workspace task directories. A stable hash of the task identity distinguishes tasks with the same business name. Later Chats open and edit the existing artifact at its saved path.
@@ -184,8 +186,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "49dabcfe-60fc-4e23-bfea-ac947f43cfb2",
-  "verified_at": "2026-11-30T12:24:20.109019+00:00",
+  "task_id": "7ef274e3-73c5-47c7-a4e8-48b32f96e4fa",
+  "verified_at": "2026-11-30T14:39:59.893875+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -195,7 +197,7 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "crates/op-editor-core/src/text_selection_summary.rs": "adb1df6ef6b63d135351fbfc3ce91f26e16e58b35ff57547f2d9bae2280f6609",
     "crates/op-editor-core/src/text_insertion.rs": "666f8cd67867e665045a403d65d7fc0353b42f62e4b733c2aa084d4c5d39ec2d",
     "crates/op-host-web/src/web_clipboard.rs": "99a5719ff1cda613df019fe36ddbb6268f6c2400ec91da6ac5923c2f140b166b",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "ab6455e4826a8ccef5a3f826572f258e97a029f4ce412de044a2313f3eb9a1fd",
+    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "packages/dsh-node-runtime/design-style-plan.mjs": "0cce1c3a4cb801a5a369cc5843bf6b7449b22313e6aed4bc96d60d3a1c841255",
     "packages/dsh-node-runtime/asset-tools.mjs": "0fd1fcabdc68a4f1fb628816f5a38c93f5a2052d6347b59987d0048605b1cd9b",
@@ -280,8 +282,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Present resolves auto-layout hit bounds from the same scene used for rendering.",
-  "evidence": "Stack coordinate regression and production WASM replay of 40 published staffing cells."
+  "reason": "Describe task naming in the existing model context call",
+  "evidence": "Validated task name against the discovery schema and path format"
 }
 ```
 

@@ -5,6 +5,7 @@ import {
   checkPocQuestionReadiness,
   deviationDecisionFromQuestionAnswer,
   deviationQuestionsFromCallArgs,
+  parseDesignTaskName,
   parsePlannedScreens,
   pocDeliverableFiles,
   pocFromQuestionAnswer,
@@ -200,4 +201,11 @@ test('POC deliverable extraction puts HTML entry first and ask_user_question req
     ),
     { ok: true },
   );
+});
+
+test('the business name comes from the model and fits the generated directory format', () => {
+  assert.equal(parseDesignTaskName('staffing-coverage'), 'staffing-coverage');
+  for (const value of [undefined, 'design', '排班', '../team-queue', 'staffing coverage', 'a-b-c-d-e', 'a'.repeat(32) + '-b']) {
+    assert.throws(() => parseDesignTaskName(value), /taskName/);
+  }
 });

@@ -7,7 +7,7 @@
  */
 
 import { CONTENT_STATES, isRecord } from './draft-canvas-contract.mjs';
-import { POC_DELIVERABLE_TEXT } from './design-workflow-text.mjs';
+import { POC_DELIVERABLE_TEXT, TOOL_TEXT } from './design-workflow-text.mjs';
 
 const VALID_CONTENT_STATE = new Set(CONTENT_STATES);
 
@@ -49,6 +49,13 @@ export function parsePlannedScreens(raw) {
   }
   const seen = new Set();
   return raw.map((item) => parseOnePlannedScreen(item, seen));
+}
+
+export function parseDesignTaskName(value) {
+  if (typeof value !== 'string' || value.length > 32 || !/^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*){1,3}$/u.test(value)) {
+    throw new Error(`Invalid taskName. ${TOOL_TEXT.discovery.parameters.taskName}`);
+  }
+  return value;
 }
 
 export function validateFunnelContextInput(args, readPaths) {

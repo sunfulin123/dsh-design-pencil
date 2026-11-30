@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { basename } from 'node:path'
 import test from 'node:test'
 
-import { designTaskDirectory, designTempDirectory, generatedOpPath, legacyDesignTaskDirectory } from './document-file.mjs'
+import { designTaskDirectory, designTempDirectory, generatedOpPath, legacyDesignArtifactDirectories, legacyDesignTaskDirectory } from './document-file.mjs'
 
 test('HTML and OP use the same slug and task hash inside their respective workspace roots', () => {
   const name = 'Coverage / Staffing Overview'
@@ -18,7 +18,14 @@ test('new output normalizes its basename, while the immutable task ID distinguis
 })
 
 test('task directories handle multilingual, empty, and long business descriptions safely', () => {
-  assert.match(designTaskDirectory('html-design', '/synapse-design 工单详情', 'task-a'), /\/工单详情-37bbbbed5fd8$/)
+  for (const brief of ['排班主管每天早上要看各技能组的人力覆盖', '日本語の HTML プレビュー', 'احتياجات الفريق', '4 个组，10 个时段', 'Please build an interactive staffing page for our review']) {
+    const folder = 'design-37bbbbed5fd8'
+    assert.equal(basename(designTaskDirectory('html-design', brief, 'task-a')), folder)
+    assert.equal(basename(designTempDirectory('html-design', brief, 'task-a')), folder)
+    assert.equal(generatedOpPath(brief, 'task-a'), `.synapse/op-design/artifacts/${folder}/design.op`)
+  }
+  assert.equal(basename(designTaskDirectory('html-design', '/synapse-design Staffing Coverage', 'task-a')), 'staffing-coverage-37bbbbed5fd8')
+  assert.equal(basename(legacyDesignTaskDirectory('html-design', '/synapse-design 工单详情', 'task-a')), '工单详情-37bbbbed5fd8')
   assert.equal(generatedOpPath('...', 'task-a'), '.synapse/op-design/artifacts/design-37bbbbed5fd8/design.op')
   const long = basename(designTaskDirectory('html-design', '𐐀'.repeat(255), 'task-a'))
   assert.ok(Buffer.byteLength(long) <= 255)
@@ -35,4 +42,13 @@ test('deliverables, temporary review data and the earlier task folder share one 
     assert.throws(() => derive('../other', name, 'task-a'), /design task kind/i)
     assert.throws(() => derive('html-design', name, ''), /task identity/i)
   }
+})
+
+test('only lookup uses the exact previous artifact and temporary folder names', () => {
+  const name = '/synapse-design 工单详情'
+  assert.deepEqual(legacyDesignArtifactDirectories('html-design', name, 'task-a'), {
+    taskDirectory: '.synapse/html-design/artifacts/工单详情-37bbbbed5fd8',
+    temporaryDirectory: '.synapse/html-design/temp/工单详情-37bbbbed5fd8',
+  })
+  assert.equal(legacyDesignArtifactDirectories('html-design', 'Team Request', 'task-a'), undefined)
 })

@@ -94,3 +94,15 @@ test('live tool wording and the loadable guidance sections are defined by the ru
   assert.match(LIVE_NOTE.createdDocument('/w/a.op'), /visual verification was not performed/);
   assert.equal(LIVE_NOTE.renderedDocument({ input: 'a.op', renderer: 'canvaskit', fidelity: 'exact' }), 'Rendered a.op with canvaskit (exact)');
 });
+
+test('stage guidance keeps discovery compact and continues the accepted page in the current draft', async () => {
+  const stage = await import('./design-stage-text.mjs');
+  const entry = stage.entrySkill('test-version');
+  assert.ok(Buffer.byteLength(entry) < 2048);
+  assert.match(entry, /test-version/);
+  assert.match(entry, /synapse-design-document/);
+  assert.ok(stage.STANDALONE_HANDOFF.includes(stage.STANDALONE_REQUEST));
+  assert.match(stage.handoffInstructions, /nextTool/);
+  assert.match(stage.constructionInstructions(true), /workspace\.contentId/);
+  assert.doesNotMatch(stage.constructionInstructions(false), /workspace\.contentId/);
+});

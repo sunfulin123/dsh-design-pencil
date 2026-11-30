@@ -23,6 +23,7 @@ export const TOOL_TEXT = {
     description: 'Ask the design runtime whether a user-confirmed style is needed; render its live catalog when it is.',
     parameters: {
       brief: 'The current design request.',
+      taskName: 'At stage=context, name the business scenario in 2–4 lowercase English words joined by hyphens (32 characters max). Infer it from the request in any language. Choose it yourself for the artifact folders.',
       discovery: 'The request handle.',
       taskId: 'Task id returned when context collection is needed.',
       contextSummary:
@@ -102,7 +103,7 @@ function plural(count, noun) {
 
 export const NEXT = {
   discoveryNeedsContext:
-    'Read the conversation and relevant project or OP document. Ask the user only for material missing requirements, then call synapse_design_discovery with stage=context, taskId, contextSummary (>= 40 chars; name the user, their task and what counts as success), sourceReferences, openQuestions, and planned screens ([{name, states?}]). Do not choose a style or create the design first.',
+    'Read the conversation and relevant project or OP document. Ask the user only for material missing requirements, then call synapse_design_discovery with stage=context, taskId, taskName (a specific English business name in kebab-case), contextSummary (>= 40 chars; name the user, their task and what counts as success), sourceReferences, openQuestions, and planned screens ([{name, states?}]). Do not choose a style or create the design first.',
   discoveryNeedsQuestions:
     'Ask the user the material unanswered questions using the normal question tool, then submit the updated context with resolved screens.',
   discoveryNeedsRoute: (taskId) =>

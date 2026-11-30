@@ -6,7 +6,7 @@ import { workspaceBoardScript, workspaceTemplate, defaultWorkspaceDocument } fro
 
 test('offline Workspace is editable and a new state links the original shell', () => {
   const doc = defaultWorkspaceDocument();
-  const [content, master] = doc.children[0].children;
+  const [, content, master] = doc.children[0].children;
   assert(master.reusable && master.children.some(node => node.type === 'path'));
   assert(master.children.some(node => node.content === 'Overview' && node.fontFamily === 'Roboto'));
   assert(!JSON.stringify(doc).includes('https://'));
@@ -18,13 +18,13 @@ test('offline Workspace is editable and a new state links the original shell', (
     };
     run(workspaceBoardScript(doc));
     const board = session.snapshot().document.children[0];
-    const [slot, shell] = board.children[0].children;
+    const [rim, slot, shell] = board.children[0].children;
     assert.equal(board.height, master.height);
     assert.equal(slot.x, content.x);
-    run(workspaceBoardScript(doc, { shellId: shell.id }));
+    run(workspaceBoardScript(doc, { shellId: shell.id, rimId: rim.id }));
     const second = session.snapshot().document.children[1];
-    assert.equal(second.children[0].children[1].ref, shell.id);
-    assert.notEqual(second.children[0].children[0].id, slot.id);
+    assert.equal(second.children[0].children[2].ref, shell.id);
+    assert.notEqual(second.children[0].children[1].id, slot.id);
   } finally { session.close(); }
 });
 
@@ -69,8 +69,8 @@ test('CanvasKit paints the title bar, dock, vectors and business layer in order'
   const { decodePng } = await import('./png-diff.mjs');
   const { fileURLToPath } = await import('node:url');
   const doc = defaultWorkspaceDocument();
-  const root = doc.children[0], [slot] = root.children;
-  slot.children = [{ id: 'business-marker', type: 'rectangle', width: 60, height: 60, fill: '#17eb41' }];
+  const root = doc.children[0], [,slot] = root.children;
+  slot.children = [{ id: 'business-marker', type: 'rectangle', width: slot.width, height: slot.height, fill: '#17eb41' }];
   const webRoot = fileURLToPath(new URL('./web-bundle/', import.meta.url));
   const host = await startNodeHost({ document: doc, headless: true, webRoot, canvaskitRoot: webRoot + 'canvaskit' });
   t.after(() => host.close());
@@ -85,6 +85,10 @@ test('CanvasKit paints the title bar, dock, vectors and business layer in order'
   assert.equal(color(700, 16), 0xf2f0ffff);
   assert.equal(color(slot.x + 15, slot.y + 15), 0x17eb41ff);
   assert.notEqual(color(24, 580), color(800, 580));
+  assert.equal(color(268, 66), 0xffffffff, 'right half of the drawer toggle stays above business content');
+  assert.equal(color(258, 160), 0xfcfcffff, 'drawer ends with its fill, not a detached rounded border');
+  assert.equal(color(260, 160), 0xe6e9ebff, 'one divider joins the navigation and content');
+  assert.equal(color(1429, 44), 0xf2f0ffff, 'outside of the common rounded card retains the Workspace background');
   const colors = new Set();
   for (let y = 8; y < 36; y++) for (let x = 10; x < 38; x++) colors.add(color(x, y));
   assert(colors.size > 8, 'the product icon has visible vector detail');
