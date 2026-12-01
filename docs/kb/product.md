@@ -12,6 +12,8 @@ HTML 多界面导入先分析源和可达状态，再用实际交互捕获并在
 
 HTML POC 开发检查优先通过 Browser Use 操作已有本地服务的可见页面，确认实际提交地址及业务内容。长页面按约 80% 视口高度重叠滚动并重新读取和截图，每个目标最多 20 张；其余范围明确标记未验证。fullPage 原图只补充根文档概览，不能展开 iframe、内部表格或虚拟列表；正式验收才构建静态交付，并复用同一次浏览器采集的交互、截图和 DOM 结果。开发报告与旧历史不能作为正式交接证据，变更后人工评审保持待确认。Cobalt 新项目支持 React Fast Refresh 和按页面延迟加载，图表依赖不进入 Users 首屏。
 
+Cobalt Workspace [阶段摘要](../../packages/talkdesk-cobalt/skill/references/cobalt-workspace/summary.md)只在编写或修改业务 JSX 时引导加载[页面编写规则](../../packages/talkdesk-cobalt/skill/references/cobalt-workspace/page-authoring.md)，其中维护组件映射、4px 间距和主题用法。交互页面按行为读取通用的操作、状态和无障碍检查；详细模式按需查阅。重复入口共用实现，以源数据为基准逐项验证，只向模型报告覆盖数量与差异。独立 HTML 使用自己的阶段摘要。
+
 ## AI 设计风格
 
 新建设计任务时，模型在已有的需求理解步骤为业务场景拟定简短的英文中划线名称。HTML 交付、临时验收目录和默认画布文件共用这个任务名。
@@ -186,8 +188,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "7ef274e3-73c5-47c7-a4e8-48b32f96e4fa",
-  "verified_at": "2026-11-30T14:39:59.893875+00:00",
+  "task_id": "f12fb0aa-004e-4d04-b1d4-902310aa6e84",
+  "verified_at": "2026-12-01T01:28:37.634074+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -204,7 +206,7 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/dsh-node-runtime/asset-directory.mjs": "17d2e60ce7cbdf3f262a0c4009b9acf619add933e7fb47db2a0edaa37eec79e7",
     "crates/op-host-web/src/selection_push_queue.rs": "ba3cfdb9f516b8b72aa6da19a2ddedc098946ca1cc4c736d2fe2ef413bc290ca",
     "crates/op-host-web/src/vscode_bridge/selection_history.rs": "b01c377d4f0190dfed5bf430df2a6bd97d360565d20dcb3bc9f096e49047c6c6",
-    "crates/op-ai-skills/skills/synapse-design-html/SKILL.md": "96ac2d3f7c58d5def44622e2f6d9478ff7a9bdb6fec180e0b8dff863f6e9b0ee",
+    "crates/op-ai-skills/skills/synapse-design-html/SKILL.md": "0bc269657c332afd87eda2f1cdc170ace02a3359576d64c253a7cd042002dc0d",
     "crates/op-ai-skills/skills/synapse-design-html/migration-manifest.json": "6eb8c4570fbf4a69c22b596a0560ccc2ce01aa7cbf733111bdd9f1895534ad8a",
     "crates/op-ai-skills/skills/synapse-design/review.md": "75353657e71282157fda2cdd39897e2f78b24c2b4d3c3840c184ce726b351f2a",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/capture-poc.mjs": "32f914b3104e84b4f5ef7d867ba08d6bb61fd2bba683faff1877906e78be3426",
@@ -214,7 +216,7 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/dsh-node-runtime/poc-evidence-validator.mjs": "670ef4888077dca2a8e56c8bfc41ddde0b8ed619e0dc787286e2f48132670f4a",
     "scripts/stage-dsh-runtime.mjs": "9a6c5ae637b0ec26a7ce58743c5bcd39eda6034e2ad7174136c07cecb4243917",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
-    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "c50257bfebfa010868ddb0cff1c4f62146b4421f65aacf4f94567a0ebea2dd32",
+    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973",
     "packages/talkdesk-cobalt/reference/source.json": "ea71c4addd8d64bbb1eee1b6cbea3afd290c7ed90e65e5ae56ecb6564d7ae508",
     "packages/talkdesk-cobalt/tools/export.mjs": "9cf0350c644af65733dcbbf29aa4cd63ce691054f382f9af39c03402ed54497b",
     "packages/talkdesk-cobalt/skill/references/cobalt-workspace.md": "804b04cdbe0ae4cddf143152a7a4203cc342b43feea29db1b156be1ce5d0abea",
@@ -225,7 +227,7 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/tools/cobalt-project.mjs": "0afca37fe5afeb903689c081fccda510eaf4101a452bb00703c1df0277ddd289",
     "packages/talkdesk-cobalt/site/src/layouts/Page.astro": "39dbea09c84b7c947d837072632f8fcee3f3b38dcb1aae05ab3fe09db5064988",
     "packages/talkdesk-cobalt/site/src/scripts/docs-shell.ts": "699079dd1436cb79f32895a5da0b0ad28d4da17add6e762b01b820e7c57917bc",
-    "packages/talkdesk-cobalt/test/export.test.mjs": "81978c97193f3e1657f0c91d65251160554a90802338a373138b6fa64f6ec699",
+    "packages/talkdesk-cobalt/test/export.test.mjs": "c89182916287b6080ec99bc07050a3f9c70abf539ddf461904b9320e4e5e3f5f",
     "packages/talkdesk-cobalt/test/site-browser.test.mjs": "76f88c5ef9e1ec166a0f6d08404ecc397ef9e1e2082193d56a3ba63469d7c861",
     "packages/talkdesk-cobalt/tools/authoring-index.mjs": "2f8914dc7fffa90d2da6188c3a6bfb180d469dd700a5ed04f9e4afc920ec5f6d",
     "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "e0851b36e8c8b10a1bbe6e1548c4aaeecdac9535e054869262b05eeadde407ee",
@@ -282,8 +284,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Describe task naming in the existing model context call",
-  "evidence": "Validated task name against the discovery schema and path format"
+  "reason": "Cobalt Workspace business authoring now loads interaction, state and accessibility guidance by behavior and keeps detailed references out of unrelated phases.",
+  "evidence": "The stage loading and export suites passed (10 tests); link resolution uses the exported skill layout."
 }
 ```
 

@@ -372,7 +372,7 @@ export function prototypeRunsOf(pending) {
   return runs.filter((run) => isRecord(run) && Array.isArray(run.clicked) && Array.isArray(run.visitedScreens));
 }
 
-function collectReusableMastersAndRefs(documentJson) {
+function collectReusableMastersAndRefs(documentJson, lockedShellId) {
   const masters = new Map();
   const refsWithMaster = new Set();
   let parsed;
@@ -385,7 +385,12 @@ function collectReusableMastersAndRefs(documentJson) {
     for (const node of Array.isArray(nodes) ? nodes : []) {
       if (!isRecord(node)) continue;
       if (node.reusable === true && text(node.id) !== '') {
-        masters.set(text(node.id), JSON.stringify(node));
+        // The Workspace write guard permits navigation on existing drawer links.
+        // Its destinations are interaction evidence, not a visual change in every instance.
+        const visual = node.id === lockedShellId && Array.isArray(node.children)
+          ? { ...node, children: node.children.map(({ reactions: _navigation, ...layer }) => layer) }
+          : node;
+        masters.set(text(node.id), JSON.stringify(visual));
       }
       if (node.type === 'ref' && text(node.ref) !== '') {
         refsWithMaster.add(text(node.ref));
@@ -401,8 +406,8 @@ function collectReusableMastersAndRefs(documentJson) {
 /** Track reusable masters mutated after instances already referenced them. */
 export function recordModifiedMasters(pending, beforeDocumentJson, afterDocumentJson) {
   if (!isRecord(pending) || typeof beforeDocumentJson !== 'string' || typeof afterDocumentJson !== 'string') return;
-  const before = collectReusableMastersAndRefs(beforeDocumentJson);
-  const after = collectReusableMastersAndRefs(afterDocumentJson);
+  const before = collectReusableMastersAndRefs(beforeDocumentJson, pending.workspace?.shellId);
+  const after = collectReusableMastersAndRefs(afterDocumentJson, pending.workspace?.shellId);
   const tracked = pending.modifiedMasters instanceof Set ? pending.modifiedMasters : new Set();
   for (const [masterId, serialized] of before.masters.entries()) {
     if (!before.refsWithMaster.has(masterId)) continue;

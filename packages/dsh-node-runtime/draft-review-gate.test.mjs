@@ -428,3 +428,17 @@ test('multi-node state boards map via nodeIds, duplicate screen names fail loudl
   assert.equal(multiFrameUpgrade.designUpgrades[0].screen, 'Chat');
 });
 
+
+test('drawer navigation alone does not invalidate the visual review of every shell instance', () => {
+  const link = { id: 'menu-link', type: 'text', content: 'Details' };
+  const shell = { id: 'chrome', reusable: true, children: [link] };
+  const doc = { children: [shell, { type: 'ref', ref: 'chrome' }] };
+  const pending = { workspace: { shellId: shell.id } };
+  const before = JSON.stringify(doc);
+  link.reactions = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', navigation: 'NAVIGATE', destinationId: 'details' }] }];
+  recordModifiedMasters(pending, before, JSON.stringify(doc));
+  assert.equal(pending.modifiedMasters.size, 0);
+  link.fill = '#fff';
+  recordModifiedMasters(pending, before, JSON.stringify(doc));
+  assert.deepEqual([...pending.modifiedMasters], [shell.id]);
+});

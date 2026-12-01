@@ -103,6 +103,9 @@ test('exported source templates create a self-contained project with local impor
   t.after(() => rm(root, { recursive: true, force: true }));
   const skill = join(root, 'node_modules/@synapse-studio/design/runtime/skills/synapse-design-html');
   await exportCobalt(skill);
+  for (const name of ['page-authoring', 'interaction-review']) {
+    await checkLinks(join(skill, 'references/cobalt-workspace', name + '.md'));
+  }
   const manifest = JSON.parse(await readFile(join(skill, 'cobalt-reference/bundle.json')));
   await exportCobalt(skill);
   assert.equal(

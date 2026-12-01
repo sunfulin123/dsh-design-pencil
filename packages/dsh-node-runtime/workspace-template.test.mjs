@@ -93,3 +93,16 @@ test('CanvasKit paints the title bar, dock, vectors and business layer in order'
   for (let y = 8; y < 36; y++) for (let x = 10; x < 38; x++) colors.add(color(x, y));
   assert(colors.size > 8, 'the product icon has visible vector detail');
 });
+
+test('reviewed drawer links retain native hit areas and their captured fill', () => {
+  const view = { width: 800, height: 600, content: { x: 200, y: 40, width: 600, height: 560 },
+    layers: [undefined, '#eeeeee'].map((fill, i) => ({ kind: 'rect', name: 'dock-button-' + i, drawerLink: true,
+      x: 48, y: 120 + 36 * i, width: 152, height: 36, radius: 4, fill })) };
+  const shell = workspaceTemplate(view).children[0].children.at(-1);
+  for (const [i, fill] of [[], [{ type: 'solid', color: '#eeeeee' }]].entries()) {
+    const link = shell.children.find(n => n.name === 'dock-button-' + i);
+    assert.equal(link.role, 'cobalt-workspace-menu-link');
+    assert.deepEqual([link.x, link.y, link.width, link.height], [48, 120 + 36 * i, 152, 36]);
+    assert.deepEqual(link.fill, fill);
+  }
+});

@@ -21,7 +21,7 @@ function nodesFor(layer) {
   const box = { x: round(x), y: round(y), width: round(width), height: round(height) };
   if (kind === 'text') return [{ ...box, type: 'text', name: layer.content, content: layer.content, fontFamily: 'Roboto',
     fontSize: layer.size, fontWeight: layer.weight, ...(layer.lineHeight && { lineHeight: layer.lineHeight }), textGrowth: 'auto', fill: solid(color) }];
-  if (kind === 'rect') return [{ ...box, type: 'rectangle', name, cornerRadius: layer.radius,
+  if (kind === 'rect') return [{ ...box, type: 'rectangle', name, ...(layer.drawerLink && { role: 'cobalt-workspace-menu-link', fill: [] }), cornerRadius: layer.radius,
     ...(layer.fill && { fill: solid(layer.fill) }),
     ...(layer.border && layer.stroke && { stroke: { thickness: layer.border, align: 'inside', fill: solid(layer.stroke) } }) }];
   vectors ??= asset('vectors.json');

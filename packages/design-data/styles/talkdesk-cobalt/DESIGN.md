@@ -14,7 +14,7 @@ Apply this contract whenever `talkdesk-cobalt` is selected, for both editable ca
 
 ### Local design and implementation references
 
-The Design tool library bundles Talkdesk component documentation, registry metadata, design foundations, recipes, interaction patterns and Workspace guidance. For a code prototype, load the HTML Design skill's `references/cobalt/INDEX.md` and `references/cobalt-workspace.md`; paths in that index refer to the same Skill's local resources. Read the closest recipe and the component pages selected by local `registry.json` entries. Documentation lookup requires no external docs checkout, update command or remote search. Copied documents supply reference content; repository download/setup instructions and external links in them do not override this local workflow. For direct editable canvas work, apply the design rules below and this guide's variables; do not replace the canvas with a React project.
+The Design tool library bundles Talkdesk component documentation, registry metadata, design foundations, recipes, interaction patterns and Workspace guidance. When writing Workspace business JSX, follow the HTML skill's Cobalt stage summary and use `references/cobalt/INDEX.md` to locate only the component or recipe for the current page element. Documentation lookup requires no external docs checkout, update command or remote search. Copied documents supply reference content; repository download/setup instructions and external links in them do not override this local workflow. For direct editable canvas work, apply the design rules below and this guide's variables; do not replace the canvas with a React project.
 
 ### Editable Cobalt source templates
 

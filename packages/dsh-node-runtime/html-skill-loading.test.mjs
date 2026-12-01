@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { access, readFile } from 'node:fs/promises'
 import { checkEvidenceLedger } from '../../crates/op-ai-skills/skills/synapse-design-html/scripts/verify-evidence.mjs'
 import { PROTOTYPE_TOOL_TEXT } from './prototype-authoring.mjs'
+import { entrySkill, constructionInstructions, handoffInstructions } from './design-stage-text.mjs'
 import { readGuide } from './guide-text.test-helper.mjs'
 
 const skillRoot = new URL('../../crates/op-ai-skills/skills/synapse-design-html/', import.meta.url)
@@ -46,6 +47,32 @@ test('every loading-table row names an observable condition, a stage and existin
   files.forEach((item, index) => assert.ok(present[index], `${item.row}: ${item.file} exists`))
   for (const always of ['judgement', 'poc-review']) {
     assert.equal(rows.find(row => row.row === always)?.condition, 'always', always)
+  }
+})
+
+test('Workspace JSX guidance is a conditional detail and stays out of other stage payloads', async () => {
+  const html = await skill()
+  const cobalt = loadingTable(html).find(row => row.row === 'cobalt')
+  assert.equal(cobalt.stage, 'C, D')
+  assert.match(cobalt.condition, /Workspace shell.*business JSX edit/)
+  const summaryUrl = new URL(cobalt.files[0], cobaltSkillRoot)
+  const summary = await readFile(summaryUrl, 'utf8')
+  const trigger = summary.match(/When about to write or revise Workspace business JSX, read \[.*?\]\(([^)]+)\) once/)
+  assert.ok(trigger, 'the stage summary links the guide on business JSX authoring')
+  const guidance = await readFile(new URL(trigger[1], summaryUrl), 'utf8')
+  for (const mapping of [
+    /`Box`.*`Flex`.*as="main".*as="section".*as="header"/,
+    /`h1`.*`p`.*`Heading`.*`Text`/,
+    /`table`.*`Table`.*BasicTable/,
+    /`button`.*`Button`/,
+    /`select`.*`select multiple`.*`Dropdown`.*`MultiDropdown`/,
+    /gap="1" padding=\{4\}.*4px gap and 16px padding/,
+    /import \{ useTheme \} from '@talkdesk\/cobalt-react-theme-provider'/,
+  ]) assert.match(guidance, mapping)
+  assert.match(guidance, /interaction-review\.md/)
+  const design = await readFile(new URL('../design-data/styles/talkdesk-cobalt/DESIGN.md', import.meta.url), 'utf8')
+  for (const payload of [entrySkill('test'), design, html, summary, handoffInstructions, constructionInstructions(true)]) {
+    assert.doesNotMatch(payload, /interaction-review\.md|forms-and-validation\.md|gap="1" padding=\{4\}|@talkdesk\/cobalt-react-theme-provider.*const theme = useTheme/)
   }
 })
 
@@ -93,6 +120,9 @@ test('forced reads stay within 24 KiB for ordinary HTML and 32 KiB for Cobalt', 
   const cobalt = await forcedReadBytes('cobalt')
   assert.ok(html.bytes <= 24 * 1024, `ordinary HTML forced read is ${html.bytes} bytes: ${html.files.join(', ')}`)
   assert.ok(cobalt.bytes <= 32 * 1024, `Cobalt forced read is ${cobalt.bytes} bytes: ${cobalt.files.join(', ')}`)
+  const pageRules = await readFile(new URL('references/cobalt-workspace/page-authoring.md', cobaltSkillRoot))
+  const behavior = await readFile(new URL('references/cobalt-workspace/interaction-review.md', cobaltSkillRoot))
+  assert.ok(cobalt.bytes + pageRules.byteLength + behavior.byteLength <= 32 * 1024, 'Workspace authoring including its page rules fits the stage budget')
   for (const file of [...html.files, ...cobalt.files]) assert.match(file, /summary\.md$/u, `${file} is a stage summary`)
 })
 

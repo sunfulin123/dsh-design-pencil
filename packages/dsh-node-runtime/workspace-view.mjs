@@ -40,7 +40,8 @@ export function readWorkspaceView() {
     const fill = color(style.backgroundColor);
     const stroke = color(style.borderTopColor);
     const border = parseFloat(style.borderTopWidth);
-    if (fill || (border && stroke)) add('rect', { fill, border, stroke, radius: parseFloat(style.borderTopLeftRadius), ...(el.classList.contains('ws-areas') && { radii: [style.borderTopLeftRadius, style.borderTopRightRadius].map(parseFloat) }) });
+    const drawerLink = el.matches('a.ws-drawer-item');
+    if (drawerLink || fill || (border && stroke)) add('rect', { ...(drawerLink && { drawerLink: true }), fill, border, stroke, radius: parseFloat(style.borderTopLeftRadius), ...(el.classList.contains('ws-areas') && { radii: [style.borderTopLeftRadius, style.borderTopRightRadius].map(parseFloat) }) });
     for (const child of el.childNodes) {
       if (child.nodeType === Node.ELEMENT_NODE) { visit(child); continue; }
       if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim()) continue;

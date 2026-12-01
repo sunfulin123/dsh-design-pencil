@@ -213,7 +213,9 @@ The runtime supplies discovery entry, standalone choice and canvas continuation 
 
 The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. On a desktop Workspace the fixed secondary navigation and application share one rounded perimeter. The rim and drawer toggle render above opaque business content. Additional state boards reference the shell and foreground by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
 
-Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs packages/dsh-node-runtime/package.test.mjs`.
+Reviewed drawer links retain their original hit area and appearance. A click can navigate to a business board. Changing only that navigation leaves the visual checks of the reusable shell instances valid. Changes to shell appearance still invalidate those checks.
+
+Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-review-gate,package}.test.mjs`.
 
 ## Provenance
 
@@ -221,8 +223,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
 {
   "version": 1,
   "status": "verified",
-  "task_id": "afa4d5b1-1adf-42e0-92f2-e8a03481047d",
-  "verified_at": "2026-11-30T14:55:40.565720+00:00",
+  "task_id": "a820fe64-a20f-476b-9c90-d2a0bbfeca3c",
+  "verified_at": "2026-12-01T01:41:06.816480+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -245,7 +247,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "1e0ccd54d62f593d50473683ec572d05b702bb26d6c8ac2e1003c98c53f7c5f3",
+    "packages/bun.lock": "0cbef472946d0f3ec11c7865fb526c676331a8ea443ec1801bee8110ff4cdf51",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -325,7 +327,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
-    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "c50257bfebfa010868ddb0cff1c4f62146b4421f65aacf4f94567a0ebea2dd32",
+    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973",
     "packages/talkdesk-cobalt/reference/source.json": "ea71c4addd8d64bbb1eee1b6cbea3afd290c7ed90e65e5ae56ecb6564d7ae508",
     "packages/talkdesk-cobalt/tools/export.mjs": "9cf0350c644af65733dcbbf29aa4cd63ce691054f382f9af39c03402ed54497b",
     "packages/talkdesk-cobalt/skill/references/cobalt-workspace.md": "804b04cdbe0ae4cddf143152a7a4203cc342b43feea29db1b156be1ce5d0abea",
@@ -336,7 +338,7 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/talkdesk-cobalt/tools/cobalt-project.mjs": "0afca37fe5afeb903689c081fccda510eaf4101a452bb00703c1df0277ddd289",
     "packages/talkdesk-cobalt/site/src/layouts/Page.astro": "39dbea09c84b7c947d837072632f8fcee3f3b38dcb1aae05ab3fe09db5064988",
     "packages/talkdesk-cobalt/site/src/scripts/docs-shell.ts": "699079dd1436cb79f32895a5da0b0ad28d4da17add6e762b01b820e7c57917bc",
-    "packages/talkdesk-cobalt/test/export.test.mjs": "81978c97193f3e1657f0c91d65251160554a90802338a373138b6fa64f6ec699",
+    "packages/talkdesk-cobalt/test/export.test.mjs": "c89182916287b6080ec99bc07050a3f9c70abf539ddf461904b9320e4e5e3f5f",
     "packages/talkdesk-cobalt/test/site-browser.test.mjs": "76f88c5ef9e1ec166a0f6d08404ecc397ef9e1e2082193d56a3ba63469d7c861",
     "packages/talkdesk-cobalt/tools/authoring-index.mjs": "2f8914dc7fffa90d2da6188c3a6bfb180d469dd700a5ed04f9e4afc920ec5f6d",
     "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "e0851b36e8c8b10a1bbe6e1548c4aaeecdac9535e054869262b05eeadde407ee",
@@ -384,8 +386,8 @@ Verify with `node --test packages/dsh-node-runtime/workspace-template.test.mjs p
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Only the version changes in the release inputs; the staged archive and its manifest keep their documented layout.",
-  "evidence": "Package staging, CanvasKit workspace render and release policy tests passed."
+  "reason": "Version moves to .22 with the same Node/WASM archive and immutable consumer lock format.",
+  "evidence": "Reviewed the package version, Bun lock, workflow tag validation and release policy test."
 }
 ```
 
