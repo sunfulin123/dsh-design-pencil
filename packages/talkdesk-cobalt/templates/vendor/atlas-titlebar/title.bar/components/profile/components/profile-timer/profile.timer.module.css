@@ -1,4 +1,0 @@
-/* Equal-width digits keep the button from resizing every second. */
-.timer {
-  font-variant-numeric: tabular-nums;
-}

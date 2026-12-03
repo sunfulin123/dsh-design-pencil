@@ -15,7 +15,6 @@ const PROMPT_SECTIONS: &[&str] = &[
     "op-design-judgement",
     "op-design-craft",
     "op-design-feedback",
-    "html-poc",
     "all",
     "schema",
     "layout",

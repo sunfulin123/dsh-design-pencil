@@ -6,14 +6,13 @@
 
 pub const VERSION: &str = "synapse-design/3";
 pub const SKILL: &str = include_str!("../skills/synapse-design/SKILL.md");
-pub const HTML_POC: &str = include_str!("../skills/synapse-design-html/SKILL.md");
 const BUILD: &str = include_str!("../skills/synapse-design/build.md");
 const DIRECTION: &str = include_str!("../skills/synapse-design/direction.md");
 const COMPOSITION: &str = include_str!("../skills/synapse-design/composition.md");
 const REVIEW: &str = include_str!("../skills/synapse-design/review.md");
 const CRAFT: &str = include_str!("../skills/synapse-design/craft.md");
 const FEEDBACK: &str = include_str!("../skills/synapse-design/feedback.md");
-const JUDGEMENT: &str = include_str!("../skills/synapse-design-html/references/judgement.md");
+const JUDGEMENT: &str = include_str!("../skills/synapse-design/judgement.md");
 /// Start of the acceptance half of the judgement guide (quality floor,
 /// evidence and rubric); everything before it is planning judgement.
 const ACCEPTANCE_HEADING: &str = "## 5. Non-Negotiable Quality Floor";
@@ -44,7 +43,6 @@ pub fn resource(id: &str) -> Option<&'static str> {
         "op-design-judgement" => Some(JUDGEMENT),
         "op-design-craft" => Some(CRAFT),
         "op-design-feedback" => Some(FEEDBACK),
-        "html-poc" => Some(HTML_POC),
         _ => None,
     }
 }
@@ -152,10 +150,7 @@ mod tests {
         for id in RESOURCES {
             assert!(resource(id).is_some(), "unresolvable resource {id}");
         }
-        let html = resource("html-poc").unwrap();
-        assert!(html.contains("version: synapse-design-html/3"));
-        assert!(html.contains("Stage A"));
-        assert!(html.contains("judgement.md"));
+        assert!(resource("html-poc").is_none());
         assert!(resource("../../secret").is_none());
         assert!(!skill.contains("Three.js"));
         assert!(skill.contains("read relevant DOM and handler/script blocks"));

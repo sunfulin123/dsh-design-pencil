@@ -8,5 +8,3 @@ cargo build --locked -p op-dsh-engine --target wasm32-unknown-unknown --release
 wasm-bindgen --target nodejs --out-dir packages/dsh-node-runtime/wasm \
   "$target_dir/wasm32-unknown-unknown/release/op_dsh_engine.wasm"
 cp crates/op-ai-skills/skills/synapse-design/SKILL.md packages/dsh-node-runtime/wasm/design-skill.md
-mkdir -p packages/dsh-node-runtime/skills
-node packages/talkdesk-cobalt/tools/build-skill.mjs

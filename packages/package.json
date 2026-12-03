@@ -13,9 +13,7 @@
     "op-web-sdk",
     "op-web-sdk-react",
     "op-web-sdk-vue",
-    "design-data",
-    "talkdesk-cobalt",
-    "html-prototype-review"
+    "design-data"
   ],
   "type": "module",
   "scripts": {

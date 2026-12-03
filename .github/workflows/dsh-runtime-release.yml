@@ -51,6 +51,8 @@ jobs:
           cargo fmt --all -- --check
           node --test --test-name-pattern='webpage|published release tag|validated assets|native build' scripts/check-dsh-runtime.test.mjs
           node scripts/check-dsh-runtime-dependencies.mjs
+          node --test scripts/check-no-internal-content.test.mjs scripts/design-contract.test.mjs
+          node scripts/check-no-internal-content.mjs
       - name: Install locked wasm-bindgen
         run: |
           version="$(awk '/^name = "wasm-bindgen"$/{found=1; next} found && /^version = /{gsub(/[" ]/,"",$3); print $3; exit}' Cargo.lock)"
@@ -65,6 +67,11 @@ jobs:
         run: node --test --test-concurrency=1 packages/dsh-node-runtime/*.test.mjs
       - name: Stage checksummed runtime
         run: node scripts/stage-dsh-runtime.mjs
+      - name: Reject internal content in the staged runtime
+        run: |
+          for directory in dist/dsh-design-pencil-*-node-wasm; do
+            node scripts/check-no-internal-content.mjs --dir "$directory"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-design-pencil-runtime

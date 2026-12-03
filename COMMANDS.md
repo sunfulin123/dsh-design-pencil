@@ -220,16 +220,8 @@ CI 的 [maintenance workflow](.github/workflows/maintenance.yml) 执行行数、
 日常维护门禁通过不代表未执行的全量检查也通过。
 只有 error 阻塞 CI；warning 不算失败。不使用 continue-on-error 吞掉真实 error。
 
-## Local Cobalt authoring and documentation
+## Design contract manifest
 
-After `bun install --frozen-lockfile` in `packages/`, run `bun run docs:dev`, `bun run docs:build`, `bun run test:unit`, `bun run test:browser` or `bun run bundle:build` in `packages/talkdesk-cobalt/`. See its [README](packages/talkdesk-cobalt/README.md) for wrapper checks, source ownership and refresh procedure. Talkdesk packages require its registry/VPN; the static site output is `site/dist/`. Cargo invokes Node.js to discover `packages/design-data/styles/` before embedding style data. Style or Rust changes require rebuilding the engine and web runtime. Documentation and component-source updates use `bundle:build` followed by SS's `stage-local-runtime.mjs` with this checkout path; no Rust rebuild is needed for those content-only changes.
+Release staging runs `scripts/stage-dsh-runtime.mjs` with the built WASM and writes `design-contract.json` and `engine-docs/*.md` into the payload. Consumers check the manifest before registering the runtime. `node --test scripts/design-contract.test.mjs` covers the generator with a fake engine; the engine-backed path runs only in the release workflow.
 
-## HTML POC development and final review
-
-Read the [POC review guide](crates/op-ai-skills/skills/synapse-design-html/references/poc-review.md) for frame paths, plan selection and evidence acceptance. Development prefers Browser Use on the running local page; use the retained headless helper for unavailable capabilities. Development checks do not build delivery or change the official ledger. Final review captures the static artifact once; its pending manual fields still require review and `check-evidence.mjs` before handoff.
-
-```sh
-node crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs dev --source /absolute/task --out /absolute/task --url http://127.0.0.1:4173 --steps /absolute/task/review/steps.json --sessions main,dialog,drawer
-node crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs final --source /absolute/task --out /absolute/task --project /absolute/task/project --scope app
-DSH_E2E_CHROME=1 node --test packages/dsh-node-runtime/poc-review-workflow.test.mjs packages/dsh-node-runtime/html-skill-migration.test.mjs
-```
+Run `node scripts/check-no-internal-content.mjs` to confirm no Talkdesk-internal content (private registries, `@talkdesk/*` scopes, removed paths) is in the checkout; add `--dir <staged runtime>` for a staged payload.
