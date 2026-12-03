@@ -28,14 +28,7 @@ OP 设计指导采用对话、现有文档和风格目录三层上下文。新�
 只就影响设计的未知业务事实补问；模型仍需如实说明读取了哪些资料及哪些资料不可用。
 未完成的设计草稿按聊天隔离保存在工作区 `.synapse/op-design`，模型切换后可恢复。新任务的交付物放在 `.synapse/<kind>/artifacts/<业务名>-<hash>/`，评审过程等临时数据放在 `.synapse/<kind>/temp/<业务名>-<hash>/`，由宿主在 72 小时后清理。
 统一 `synapse-design` 默认跟随用户当前会话语言提问与汇报，但设计产物内的全部界面文案（含 HTML POC 原型与 `.op` 画布节点）始终默认使用英文，仅当用户明确要求使用其他语言设计（或局部编辑既有非英文设计）时才切换至该语言并启用单语种一致性与 CJK 排版规则；
-在需求上下文充分后通过固定选项顺序（`options[0]` 先做 HTML POC、`options[1]` 直接制作高保真设计）或显式结构化
-`route` 参数确认路线，并通过结构化 `styleMode`、`styleId`、`platform`、`newTask` 与 `autoContinue` 参数驱动
-风格与画布规划，不在宿主或运行时中硬编码特定自然语言词表。HTML POC authoring: Owned by Synapse Studio; not part of this runtime.
-运行时保留 POC 交接门禁：POC 交接绑定会话、任务、
-风格与文件指纹；录制完成后既支持下一轮直接用户消息确认，也支持同一轮内通过 `ask_user_question`
-（含规范问题 ID `synapse-design-poc:<taskId>` 的固定选项顺序或会话内后续问答确认）立即衔接
-`resolve` 进入高保真设计，无需用户额外补发单独聊天消息；缺失或变更的资料需要重新核实。插件的工具路由和记录行为需要宿主测试，
-不能以提示词代替独立模型验收。
+HTML POC authoring, the discovery funnel, route confirmation and the POC handoff gate: Owned by Synapse Studio; not part of this runtime.
 旧主题库与备用配色不是风格来源。`synapse-design/3` 按编号阶段组织执行，共享引擎中立的
 [判断与底线规范](../../crates/op-ai-skills/skills/synapse-design/judgement.md)
 （界面类型取舍、六类内容状态、表单与下拉右侧箭头 12–16px 留白、文案；设计判断含意图回溯、组间/组内/组件内
@@ -47,31 +40,18 @@ OP 设计指导采用对话、现有文档和风格目录三层上下文。新�
 修改取[反馈处理](../../crates/op-ai-skills/skills/synapse-design/feedback.md)，专项问题按需读取
 [专项参考](../../crates/op-ai-skills/skills/synapse-design/craft.md)；`full` 仅供未加载 Skill 的宿主一次性取得全文，
 局部编辑提示不内联整套新设计底线。
-DSH 上下文阶段要求实质性需求摘要与显式页面清单（默认桌面 `1440×900`、移动端统一 `390×844`）；POC 交接拒绝任务目录内的符号链接，校验任务目录中的
-`DESIGN.md` 指纹、`evidence-report.json` 台账（含 `renderedEvidence` 截图哈希与源文件指纹）
-以及带页面与视口宽度的真实 PNG 截图（若浏览器重试后仍超时失败，台账校验支持将 `renderedEvidence` 及视觉/响应式检查如实记为 `unverified` 并附带诊断原因继续交接，而不伪造通过或阻塞卡死）；录制成功后宿主主动在右侧预览打开 HTML 原型并签发截图预览，模型须先向对话回显至少一张录制截图（`![...](<path>)`，或在无截图降级时链接原型并声明未验证状态），随后才允许弹出 `synapse-design-poc:<taskId>` 选项卡片（未录制或未回显会被策略门禁拦截）。台账的无障碍、响应式、视觉审阅与各内容状态可如实记为未验证并说明未覆盖范围，
-主要操作须标为可验证交互、视觉示意或未实现。`discovery` 各阶段与 `begin` 均返回 `rendererReadiness` 前置提示；`synapse_design_render` 仅在核实 `canvaskit-headless`/`canvaskit-editor` 真实渲染元数据后标记 `fidelity:"exact"` 并逐画板输出 `frames`。从 POC 进入高保真前须在 Stage C 确认“在已确认范围内升级”或“保真复刻”，遵循“范围保真 + 设计升级”三层规则：屏幕清单、状态范围、核心文案流程与可验证操作须保留，视觉层级、字体、间距与组件细节允许升级并记入 `designUpgrades`（`deviation:"upgrade"`，无需用户审批）。高保真发布前翻完交互目标分页并核对绑定当前截图哈希的
-评审回执：每个计划页面映射 `nodeId` 或多状态独立画板数组 `nodeIds`（禁止在 `review.screens` 重复同名页面）或省略原因；五个维度各一项检查，状态为通过、失败、未验证或不适用，
-通过须引用已评审页面内的真实节点（多屏设计须覆盖全部非省略页面，修改共享主组件后须覆盖受影响实例）和当前版本实际执行过的方法，失败阻断发布，未验证可发布但在结果中单独列出；
-主要操作分为可验证交互（须有当前版本离开起始页面、打开弹层或切换变体的原型模拟记录）、视觉示意、未实现；仅相对已确认 POC 的实质范围偏离（`substantive`）或页面省略
-须引用规范问题 ID `synapse-design-deviation:<draftId>:<screen>` 且用户选中同意项（`options[0]`）；`fontResolution` 通过解析 YAML `typography:` 与 Markdown `## Typography` 段落对照全部内置风格规范字体核查画布文本节点；六类状态与组件复用说明。调用 `finish` 不传 `review` 保留已完成定稿检查点与既有回执而不累加失败次数（纯只读状态探测走 `inspect(kind="status")`），且未发布前不返回输出 `path`，仅当 `published: true` 且落盘后实际核实文件存在（`fileExists: true`）时才允许报告已生成/已保存。同类回执诊断连续出现两次即标记 `repeatedDiagnostics` 提示停下询问用户，格式无效的回执同一轮连续三次即终止；如实报告失败的回执不计入该次数。可见的空文本（无组件属性默认值与变量绑定）、指向缺失组件的实例、未命中组件直接子树节点的实例覆盖或无效组件属性属于
-内容缺失，由 lint 以错误级别阻断。宿主只能核对节点、方法记录与版本绑定，无法判断文字结论是否属实；
-渲染后文字被遮挡或裁切目前不做确定性检测。上述无宿主依赖的选区
-CanvasKit 精确渲染与墨迹测量、PNG 编解码、系统设备外框、代码上下文净化、发现漏斗与问答选项门禁、草稿画布/质量/评审门禁、POC
-台账 schema 校验及受管 MCP/守护进程客户端协议统一由 `packages/dsh-node-runtime` 实现并随运行时分发，
-DSH 插件仅保留宿主会话、沙箱文件边界与前端交互适配；面向模型的工具说明、参数说明、各步骤 `next` 指令、路由策略拦截文案、
-可按需读取的指导分区清单与发布报告措辞均由运行时的
-[design-workflow-text](../../packages/dsh-node-runtime/design-workflow-text.mjs) 与
-[design-tool-text](../../packages/dsh-node-runtime/design-tool-text.mjs) 提供，插件不再保留副本。
+可见的空文本（无组件属性默认值与变量绑定）、指向缺失组件的实例、未命中组件直接子树节点的实例覆盖或无效组件属性属于
+内容缺失，由 lint 以错误级别阻断。渲染后文字被遮挡或裁切目前不做确定性检测。无宿主依赖的选区
+CanvasKit 精确渲染与墨迹测量、PNG 编解码、系统设备外框、代码上下文净化及受管 MCP/守护进程客户端协议统一由
+`packages/dsh-node-runtime` 实现并随运行时分发，DSH 插件仅保留宿主会话、沙箱文件边界与前端交互适配。
+Design workflow gates, POC evidence validation and model-facing workflow, tool and stage text: Owned by Synapse Studio; not part of this runtime.
 用户明确要求导入已有 HTML 文件/网页或 Figma 文件/链接时，使用宿主的专用来源导入入口创建独立可编辑文档，不要求经过从零设计的风格选择和 POC 阶段；来源访问权限和认证错误仍须如实报告。Figma 部分导入的可编辑内容可单独保存，报告未完成的项目。打开产物使用本次写入回执；导入中断时仅核对此次明确的目标和来源证明。禁止用 AI 自行生成的中间 HTML 绕过已约定的设计路线。
 大画布分区创建和按需浅层读取，避免将完整图层树反复加载到模型上下文；具体执行结果仍需实测。
-截图已采集不等于模型已经查看；改变原型或截图会使旧的评审证据失效。
+截图已采集不等于模型已经查看。
 提问或比较某种风格并不等于选择；只让 AI 决定布局或颜色，也不等于委托其选择主题。
 AI 按需检查布局和真实截图、修复并复测；不可用的检查必须如实说明。
 Skill 要求 AI 分页读取目标画板的 lint，结合角色、布局和截图区分确认的问题与建议，
 只修改已确认的问题；同级差异和嵌套深度不是批量改写或删除节点的授权。
-DSH 私有草稿通过 `synapse_design_pipeline_context` 转发 `lint_document` 及其分页游标；
-质量面板的单页结果不代表已读完全部 lint。
 对于结构和语义相同的重复设计，Skill 提示 AI 发现或创建真正关联的组件实例，保留文本、
 样式和交互差异；独立复制不等同于关联复用。检查结果只是候选，是否抽取仍由设计上下文决定。
 交互区域检查按实际布局给出分级建议，AI 需要结合设备、相邻控件和裁剪情况修复并重新检查。
@@ -184,8 +164,6 @@ Present 与坐标形式的 `simulate_prototype` 共用画板最终布局中的�
     "crates/op-ai-skills/skills/synapse-design/review.md": "75353657e71282157fda2cdd39897e2f78b24c2b4d3c3840c184ce726b351f2a",
     "packages/dsh-node-runtime/selection-visual-evidence.mjs": "25f99b077d23174e6390fe61378ae02a384d737548739b8177cab6c0103a7f2d",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "packages/dsh-node-runtime/draft-review-gate.mjs": "849bfbe50e1c48220b91d5260939fc0b30db8c572bb89d9440f40f58e263cd81",
-    "packages/dsh-node-runtime/poc-evidence-validator.mjs": "670ef4888077dca2a8e56c8bfc41ddde0b8ed619e0dc787286e2f48132670f4a",
     "scripts/stage-dsh-runtime.mjs": "618b9e95a98b05fde03b6893eeb3d9b7f8a6e51b1548611ce054f9b99816b802",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
     "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973"

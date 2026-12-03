@@ -148,10 +148,7 @@ Figma REST 部分结果返回进度及未导入项目；可编辑文件的保存
 HTML 多状态导入工具按会话保存检查点；运行中查询可读取当前阶段，先保存已捕获画板，再继续同一分析与输出。取消或失败后，可独立请求保存已有画板。framePath 路径用于定位可访问的同源 iframe 中的操作和预期节点。
 统一设计 Skill 随运行时分发；其共享 `judgement.md` 及引用资料也是必需文件。
 运行时同时分发无宿主耦合的设计领域模块（`selection-visual-evidence.mjs`、`png-rgba-codec.mjs`、
-`device-frame.mjs`、`design-code-context.mjs`、`design-discovery-gate.mjs`、`draft-canvas-contract.mjs`、`draft-quality-gate.mjs`、
-`draft-review-gate.mjs`、`draft-review-checks.mjs`、`poc-evidence-validator.mjs`、`font-resolution.mjs`、
-`design-workflow-text.mjs`、`design-tool-text.mjs`、`managed-mcp-client.mjs`、`managed-daemon-client.mjs`）；
-后两个文本模块是面向模型措辞的唯一来源，宿主按版本号校验后读取，版本不符即拒绝加载；
+`device-frame.mjs`、`design-code-context.mjs`、`font-resolution.mjs`、`managed-mcp-client.mjs`、`managed-daemon-client.mjs`）；
 这些模块保持无顶层 `await`（按需动态加载 `engine-session.mjs`），以支持 Node >= 24 宿主通过 `createRequire` 同步桥接，
 且 `canvaskit-scene-env.mjs` 同时兼容源码目录 `./web-bundle` 与发布目录 `./bin/web-bundle`。
 离线评分脚本 [eval-synapse-design](../../scripts/eval-synapse-design.mjs) 可对企业列表、聊天界面、
@@ -160,8 +157,7 @@ POC 转高保真三类样例的调用轨迹和生成文档统计步骤完成度�
 [eval-synapse-acceptance](../../scripts/eval-synapse-acceptance.mjs) 定义新设计、含已知缺陷、模糊修改意见三类验收场景，
 并离线检查生产引擎能否指出含缺陷样例中每个缺陷所在的节点；实际模型输出仍需人工阅读。
 字形墨迹诊断是测量结果而非指令：与同级上下堆叠的文字以自身文本框为参照，不以父容器中心为参照。
-最终用户确认的风格正文以目录读取结果为准；POC 交接记录并再次校验文件和风格指纹，
-文件指纹本身不能证明截图内容或实际视觉质量。
+最终用户确认的风格正文以目录读取结果为准；文件指纹本身不能证明截图内容或实际视觉质量。
 空白画布初始化可使用 `set_design_md(onlyIfBlank:true)`，在一次已串行的 Node/WASM
 引擎调用中拒绝带有节点、设计规范或已有设计变量的文档；失败不产生命令。
 Node 仅为 `batch_design` 提取变量/主题前置参数；普通 `set_variables`、`set_themes`
@@ -175,7 +171,7 @@ UI 持久化动作未确认不能提前发布；预设异步读取必须保持�
 节点拖动预览期间暂停文档推送，松手提交后才同步最终位置。
 嵌入式编辑器遇到同步冲突时将决定权交给宿主，不自动接受远端覆盖本地画布。宿主可请求 `op-bridge/snapshot` 的 `recovery` 用途，读取浏览器当前画布及版本，即使处于冲突状态。回执沿用 `snapshot-result`；读取不推送守护进程、不解除冲突，也不写入源文件。独立浏览器的服务器权威同步仍使用既有恢复逻辑。
 
-The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. Discovery supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path.
+The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. The host supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path.
 
 A managed `.op` editor opts in to the refresh bridge through `managedRefresh` on initialization. The accessible refresh button sits left of Palette on the CanvasKit top bar. It sends `op-shell/refresh-canvas`; the host supplies busy and result feedback through `op-bridge/refresh-state`. `op-bridge/refresh-canvas` pulls once over the existing daemon channel. The browser rechecks the document revision and local dirty state before applying, and returns the status and applied canvas identity to the requesting host. The host may send `savedVersion` only for a confirmed disk-and-daemon update; the browser acknowledges the exact matching synced revision as saved. Managed pulls retain viewport, page identity, and valid selection, and page or camera changes alone do not write back to the daemon. A managed save snapshot returns `daemonVersion` for its exact synchronized revision, allowing the host to reject a stale file write. The `recovery` snapshot reports whether its captured revision was dirty. See [the refresh implementation](../../crates/op-host-web/src/live_sync_apply.rs).
 
@@ -193,11 +189,7 @@ managed_assets_tests，以及构建后的隔离 Chrome 资产和 AI 截图闭环
 
 Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到的工具拒绝保留错误类型和错误码。未完成的传输以独立错误类型表示。
 
-Pencil owns authoring, acceptance and export instructions in its bundled HTML skill and runtime wording modules. Studio presents the live server in the same Preview and records native acceptance and export approval against authored bytes. The final capture intercepts HTTP and HTTPS requests and fails when any resource comes from outside the staged static origin; `data:` and `blob:` URLs remain local.
-
-Source-bound live evidence is scoped to the planned screen and actual viewport. Pencil retains the confirmed Comment observation in the task’s temporary review directory, bound to the source at the time of review. OP reports its ID, scope and summary. A Vite session can also cross a source revision when the changed static resources were observed elsewhere and the session’s recorded inputs are unchanged. Captures without that provenance still require an exact source match. A completed screen with no grid does not satisfy another screen’s grid check. Cobalt captures the distinct visible detail from each verified cell, and Pencil verifies that the corresponding editable OP destination exposes that detail. A new chat can bind the tracked DESIGN and source in the existing task directory, including ordinary HTML at its root. Pencil ignores generated review and delivery files while retaining authored files in Git, and reconstructs the local style receipt during binding. Studio supplies authorized workspace reads and keeps native approval and publishing.
-
-The runtime supplies discovery, standalone and canvas guidance through `design-stage-text.mjs`. A requested clickable prototype uses the HTML route, with a named or existing style before the catalogue default. Restoration reads the nearest working source, the selected Cobalt recipe and local documentation. Review geometry lives with its screenshot and measures the business document rather than the Preview wrapper. The host owns task routing and supplies the runtime skill version. For screenshot-backed Studio Comments, the guidance uses the native batch review after the code check and confirms fresh evidence from the existing Preview before page input.
+Design workflow gates and model-facing stage text, including discovery entry, standalone choice and canvas continuation: Owned by Synapse Studio; not part of this runtime.
 
 ## Provenance
 
@@ -296,8 +288,7 @@ The runtime supplies discovery, standalone and canvas guidance through `design-s
     "crates/op-mcp/src/lint_tools.rs": "64021f8f9e51105e71f76b4f1ed68973673c493af9681e25ff6f96d21ce05a55",
     "packages/dsh-node-runtime/canvaskit-scene-env.mjs": "6d8ce6115d9d6ca0605289f8b672bc39cb4229d9e6d00616a5f128c5294e9131",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "packages/dsh-node-runtime/draft-quality-gate.mjs": "0a1bf50c9e769c11802e6a6f345ac69a3ed7ee325e78b9b2616103da3e10ce2a",
-    "packages/dsh-node-runtime/document-file.mjs": "f5ee6a8dc41ffe61d0c881939e785c4cbfbecde2d62dab6767fa6f706c5ae5f0",
+    "packages/dsh-node-runtime/document-file.mjs": "7a065145cf8b752d3a1305bef905ad43529873d08a6f512dd2b13aa586c1eada",
     "packages/dsh-node-runtime/managed-mcp-client.mjs": "0ad601c3f1db060877b115f3afbec0c9d30ec6c0523fea22bc5e2b0666bb7be8",
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
