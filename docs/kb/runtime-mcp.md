@@ -133,20 +133,15 @@ user id 不由名称推导，同名导入不会覆盖旧资产。更新/删除�
 原数据库但不暴露。打开已有文档时，仅将旧文档目录中的用户风格和主题预设原子地合并一次，
 不覆盖相同 ID，记录导入来源以避免已删除的资产在重启后重新出现。
 目录的 `contentHash` 基于完整 Markdown，用于确认选择后检测正文变化；内置应用场景分类来自同一风格清单。
-OP 设计 skill 与按需资料位于 `op-ai-skills`；`plan_design_style`（消费结构化 `styleMode` / `styleId`）与资产 UI 共享目录和
-revision，`plan_design_canvas` 消费结构化 `platform` 与宽高参数，主机可通过 `get_design_agent_prompt` 按 id 注入完整原文（`full` 模式同时内联
-`op-design-build` 与 `op-design-judgement`；`plan`、`build`、`review`、`revise`、`deliver` 只返回该阶段的指导且不重复 Skill 正文，
-`includeStyle:false` 只校验风格 revision 而不再拼入风格正文；`op-design-craft`、`op-design-feedback` 等分区可由
-`get_design_prompt` 单独读取；`web-app` 指南不再拼入带营销页字号与色值的 `design-principles`）。
+`plan_design_style`（消费结构化 `styleMode` / `styleId`）与资产 UI 共享目录和
+revision，`plan_design_canvas` 消费结构化 `platform` 与宽高参数。`get_design_prompt` 仅服务引擎参考分区，未知分区返回 InvalidArgument，不含 `version` 字段；`style` 分区只返回当前文档的 design.md 规范，未加载时返回说明行。Guidance is owned by Synapse Studio; not part of this runtime.
 受管宿主的 `get_design_quality` 追加 `fontResolution`：在当前活动页或 `rootId` 作用域内（展开 `ref` 实例引用的主组件字体）逐个文字字面比较指定字族字重与渲染器已注册的字面
 （随包字体与宿主字体缓存），未注册的字族只有在截图机器装有该字体时才会被画出；直接 MCP 下显式传布尔 `fetchFonts:true` 才会联网下载（受超时约束，隔离草稿上下文禁止传 `fetchFonts`）。
-引擎的质量结果含 `contentIssues`（阻断）与 `spacingLeads`（纵向容器下同级分组标题缩进/间距、小尺寸角标贴边，仅作线索）。过期 revision 拒绝
-组装，不能仅用目录摘要替代风格正文。无文档时可在隔离 host 查询，但用户资产目录必须
+引擎的质量结果含 `contentIssues`（阻断）与 `spacingLeads`（纵向容器下同级分组标题缩进/间距、小尺寸角标贴边，仅作线索）。无文档时可在隔离 host 查询，但用户资产目录必须
 与真实宿主一致。`get_design_capabilities` 使用实际 schema，未知或外部操作默认 sensitive。
-统一 Skill 将用户提供来源的独立导入与从零设计阶段区分：宿主专用导入创建新文档，不借用通用敏感工具分发，也不改变已有 POC/草稿状态；这不放宽来源、写入和认证检查。
-Figma REST 部分结果返回进度及未导入项目；可编辑文件的保存由宿主负责。Skill 用本次保存回执定位产物，调用中断时核查明确请求的目标和来源证明。
+宿主专用导入创建新文档，不借用通用敏感工具分发，也不改变已有 POC/草稿状态；这不放宽来源、写入和认证检查。
+Figma REST 部分结果返回进度及未导入项目；可编辑文件的保存由宿主负责，调用方用本次保存回执定位产物，调用中断时核查明确请求的目标和来源证明。
 HTML 多状态导入工具按会话保存检查点；运行中查询可读取当前阶段，先保存已捕获画板，再继续同一分析与输出。取消或失败后，可独立请求保存已有画板。framePath 路径用于定位可访问的同源 iframe 中的操作和预期节点。
-统一设计 Skill 随运行时分发；其共享 `judgement.md` 及引用资料也是必需文件。
 运行时同时分发无宿主耦合的设计领域模块（`selection-visual-evidence.mjs`、`png-rgba-codec.mjs`、
 `device-frame.mjs`、`design-code-context.mjs`、`font-resolution.mjs`、`managed-mcp-client.mjs`、`managed-daemon-client.mjs`）；
 这些模块保持无顶层 `await`（按需动态加载 `engine-session.mjs`），以支持 Node >= 24 宿主通过 `createRequire` 同步桥接，
@@ -197,15 +192,15 @@ Design workflow gates and model-facing stage text, including discovery entry, st
 {
   "version": 1,
   "status": "verified",
-  "task_id": "4540a50f-91a7-469a-b613-b73c0d8205dc",
-  "verified_at": "2026-12-03T03:27:53.491195+00:00",
+  "task_id": "73b82382-8294-48b2-861d-89850355800d",
+  "verified_at": "2026-12-03T04:14:34.808750+00:00",
   "sources": {
     "packages/dsh-node-runtime/headless-renderer.mjs": "60750070ecd164d232417acc47c9d6ef5cbef16e022547aadf762fb59956fd76",
     "packages/dsh-node-runtime/headless-renderer.test.mjs": "a15a19e97cf7afa781615a4869a2d482af8e4caf893422cb86604ac3e7eabeaa",
     "Cargo.toml": "8c00d949437236a529939a00b979ff2a55a2ee30af0e8f47835420b1681673d1",
     "crates/op-host-web/Cargo.toml": "5cd71a376c7fe79f0336458740d40829dbe87f81705b2ee19d920e7896f72d05",
     "packages/dsh-node-runtime/build-web.sh": "596d045386c43ec612f77c97ba2d2a752f3614b24cbbff301df75f950a76684f",
-    "crates/op-dsh-engine/src/tool_catalog.rs": "2453cce3b0c9f8c336fd92bc6397f2653272e2ae21c76b528063ab4a6e033785",
+    "crates/op-dsh-engine/src/tool_catalog.rs": "5eee72ee7652fa27e08789416625a7c9ca1299d4032b5b7997dc6ad6793fdf88",
     "crates/op-dsh-engine/src/lib.rs": "3610d050386b7a649db82f2a0701c3e10077b51f488e1f92c6bb07f9de487ddf",
     "crates/op-mcp/Cargo.toml": "1d260158e5a08f8287175910ab205e2a7fd9abc3a15a780abbcd20e6b635e2bd",
     "crates/op-mcp/src/batch_design.rs": "76fcf2e9dd71d83265b71be440df951228b94e43a719c9b74feda3661883e8a4",
@@ -226,7 +221,7 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "packages/dsh-node-runtime/asset-store.mjs": "b6c5a3a2d9b284e6399cc0cb8942d3973982c45c300d2f92092c35385114ef68",
     "packages/dsh-node-runtime/asset-directory.mjs": "17d2e60ce7cbdf3f262a0c4009b9acf619add933e7fb47db2a0edaa37eec79e7",
     "packages/dsh-node-runtime/asset-directory.test.mjs": "db59adb6bc09e94d512c86d91bb78ad58a0ec7a176cddffd0eb18917c2f515a0",
-    "packages/dsh-node-runtime/asset-tools.mjs": "0fd1fcabdc68a4f1fb628816f5a38c93f5a2052d6347b59987d0048605b1cd9b",
+    "packages/dsh-node-runtime/asset-tools.mjs": "570677d060c76b4e8806887f1c2b2044c16b23cee7cec0dfdd77fdb559cfd669",
     "packages/dsh-node-runtime/editor-control.mjs": "8fb0da89f7e860384a4e3ff4f935446295dc0877ddbe93c403834d3cd50b0d09",
     "packages/dsh-node-runtime/asset-browser.test.mjs": "8f6db793c69a259589e49618c3125902f7fc911bd945110a99ab14594952138d",
     "crates/op-host-web/src/managed_assets_sync.rs": "a4e4b0beeadd128ca933ccaa37b3d53984ce7a5311ad85664e43e99d6be316ec",
@@ -237,15 +232,11 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "crates/op-editor-core/src/variables_resolve/evaluation.rs": "63949c106e12b274f5f7a095f30a58e531ca4d520a4dc077dc0708313edd89ac",
     "crates/op-dsh-engine/src/asset_semantics.rs": "e824cc1cae2126e23c8c556a521a01a70a5858d4ce8739df4086ca1dda6ffdae",
     "packages/dsh-node-runtime/ai-design-loop.test.mjs": "036abb2cb44f0734fd800c67a76e06350bc903366ead9cacc1e254b375f96233",
-    "crates/op-ai-skills/src/synapse_op_design.rs": "0cc406b08c7727de013c618c5594baa661996f41395e44f584cc134416c9b680",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
-    "crates/op-dsh-engine/src/tool_catalog/ai_prompt_catalog.rs": "001400e5d2ba40d26fbcca1c4f402f5f73378ac807d80fab18b0d7d0456a8d73",
     "crates/op-dsh-engine/src/asset_catalog.rs": "0ccc4df25086e05e929cc9e2f359a95f8eadc611cd4053043bb0f4f8651e365d",
-    "crates/op-mcp/src/design_agent_prompt_tool.rs": "2fccbe503a95c1d44a47fab5b37180daee3807930d41095000a7ed4e0fa9dd8b",
     "packages/dsh-node-runtime/design-style-plan.mjs": "0cce1c3a4cb801a5a369cc5843bf6b7449b22313e6aed4bc96d60d3a1c841255",
     "packages/dsh-node-runtime/design-canvas-plan.mjs": "677299d1011b953f99363c542981d7dfc98a7a6feb3d890e48e479bfa550a41e",
-    "packages/dsh-node-runtime/design-tool-capabilities.mjs": "9670bbe2356f9b4d0b5d091b97cd1dbaad2650b8ba477b18e5c9c73d829d7e3a",
-    "scripts/stage-dsh-runtime.mjs": "618b9e95a98b05fde03b6893eeb3d9b7f8a6e51b1548611ce054f9b99816b802",
+    "packages/dsh-node-runtime/design-tool-capabilities.mjs": "3e559082dbf2952af36ee1961fadfb100ddd9b46e22f6e4069d59736a34d0e56",
+    "scripts/stage-dsh-runtime.mjs": "7508462e7bd6dff5c7958d86816d2c1078151313e0c1d408dde946714e54af55",
     "crates/op-mcp/src/design_md_tools.rs": "3c64ae93c0342d6e553390057b876b8f1359e1651edd7930330342c131ee4fca",
     "crates/op-dsh-engine/src/library_tools.rs": "51d6b1361b6cffe37480b339dff1d7548f73c7e0ad31558479504cc47d67be37",
     "crates/op-dsh-engine/src/quality_tools.rs": "3cae4bf76ec15f74b8e7748d556d7588fbc464445bb3fea53caaff33b35549d5",
@@ -255,7 +246,7 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "crates/op-dsh-engine/src/prototype_simulation.rs": "6cc243135be5857eadfd0a34e2b501ef1f6963e9d8c7fbf05c9fc0457480814e",
     "crates/op-editor-core/src/prototype/simulate_types.rs": "5021fd46904cd494d8b845e224ee91dd45e79bfe75724f25884007bfa658dc9c",
     "crates/op-mcp/src/batch_design_result.rs": "3d0b2def64a696774d7cb55d79560eef0e48536d409d0e3561d1e0aa2df80898",
-    "crates/op-mcp/src/design_prompt.rs": "3e9852e5a30f6cd5ce65ec31f500b3742f2d9114d3e86b940a0d84dc80ef5618",
+    "crates/op-mcp/src/design_prompt.rs": "1015d215c16ac451f3a8fddaefb34a7d87a5d41635ccfa2a55f117aa53046917",
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "crates/op-host-web/src/widget_host/screenshot.rs": "7f6a4dd70f24900fac96149e837fa93643991e08f85dbc688c534fcd2012550a",
     "crates/op-editor-core/src/web_sync.rs": "1254e5f3362166ae586a41d6b6fccaedc3d1c215e21fc9306a080bf258fd6b37",
@@ -291,11 +282,11 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "packages/dsh-node-runtime/document-file.mjs": "7a065145cf8b752d3a1305bef905ad43529873d08a6f512dd2b13aa586c1eada",
     "packages/dsh-node-runtime/managed-mcp-client.mjs": "0ad601c3f1db060877b115f3afbec0c9d30ec6c0523fea22bc5e2b0666bb7be8",
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
-    "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
+    "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "ca27c0999d5f0d899c4490d8e4f355694d617e8812f61b1a56ac1273b3ddb8c9",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
     "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973"
   },
-  "reason": "Removed the Cobalt prototype authoring and Workspace board sections and the skill migration facts; the runtime now ships only the generic design skill and the engine.",
-  "evidence": "packages/dsh-node-runtime/package.test.mjs; scripts/stage-dsh-runtime.mjs; scripts/design-contract.mjs"
+  "reason": "Removed get_design_agent_prompt, the op-design sections and the gate and text module descriptions; the engine catalog no longer registers the prompt tool.",
+  "evidence": "crates/op-dsh-engine/src/tool_catalog.rs; crates/op-mcp/src/design_prompt.rs; packages/dsh-node-runtime/asset-tools.mjs"
 }
 ```
