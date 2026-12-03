@@ -1,5 +1,7 @@
 # Runtime 与 MCP 验收边界
 
+Cobalt prototype authoring, Workspace boards and HTML POC review tooling: Owned by Synapse Studio; not part of this runtime.
+
 ## 默认测试不等于浏览器实现覆盖
 
 范围：当前 Rust workspace 和 Node/WASM 产品。
@@ -91,12 +93,6 @@ CanvasKit 在选择发生时记录有界历史；宿主可使用提交时间请�
 `cargo test -p op-host-web --lib --features canvaskit selection_`；
 `DSH_E2E_CHROME=1 node --test packages/dsh-node-runtime/property-panel-browser.test.mjs`。
 
-## Cobalt prototype authoring boundary
-
-Confirmed Cobalt HTML applications prepare a task-owned canonical Workspace before business authoring. The host validates native user intent, task ownership and standalone exceptions, while `prototype-authoring.mjs` owns canonical files, bounded pnpm installation and source inspection. The install action reports the actual redacted pnpm error and keeps the task project available for retry. Its tool description, the HTML Skill and the review guide forbid shell `pnpm`/`npm`/`yarn` installs while the action is available, because a sandboxed shell leaves a `.pnpm-store/` directory that the host refuses. The Cobalt exporter copies `references/cobalt-workspace.md` with its section folder `references/cobalt-workspace/`, clearing both first. Preparation does not mean completed UI. Existing authored pages are retained, local pinned component documentation is the default MCP fallback, and source guard results do not replace build or browser evidence. The source/runtime owner contract is in [the runtime README](../../packages/dsh-node-runtime/README.md).
-
-The Cobalt authoring guide requires each business route to consume `usePrototypeScenario()` and render all six toolbar states. The handoff check selects them in the shell, verifies the business content and available actions inside the iframe, and confirms that Reset restores Ready.
-
 ## 截图等待不能锁住 renderer bootstrap
 
 范围：Node host 请求调度。
@@ -150,7 +146,7 @@ revision，`plan_design_canvas` 消费结构化 `platform` 与宽高参数，主
 统一 Skill 将用户提供来源的独立导入与从零设计阶段区分：宿主专用导入创建新文档，不借用通用敏感工具分发，也不改变已有 POC/草稿状态；这不放宽来源、写入和认证检查。
 Figma REST 部分结果返回进度及未导入项目；可编辑文件的保存由宿主负责。Skill 用本次保存回执定位产物，调用中断时核查明确请求的目标和来源证明。
 HTML 多状态导入工具按会话保存检查点；运行中查询可读取当前阶段，先保存已捕获画板，再继续同一分析与输出。取消或失败后，可独立请求保存已有画板。framePath 路径用于定位可访问的同源 iframe 中的操作和预期节点。
-统一设计 Skill 和 HTML POC Skill 均随运行时分发；后者的截图脚本、共享 `judgement.md` 及引用资料也是必需文件。Cobalt companion 与 `cobalt-project.mjs` 属于同一 Skill 资源，完整组件/设计参考内容由 Skill 资源目录内的 `cobalt-reference` 提供；其固定 shell 快照与自有模板随 runtime 文件哈希清单分发，不新增 MCP 引擎工具。生成的 React 原型先编译到静态 delivery 再交接，业务 iframe 与完整 shell 的浏览器验收分别记录。
+统一设计 Skill 随运行时分发；其共享 `judgement.md` 及引用资料也是必需文件。
 运行时同时分发无宿主耦合的设计领域模块（`selection-visual-evidence.mjs`、`png-rgba-codec.mjs`、
 `device-frame.mjs`、`design-code-context.mjs`、`design-discovery-gate.mjs`、`draft-canvas-contract.mjs`、`draft-quality-gate.mjs`、
 `draft-review-gate.mjs`、`draft-review-checks.mjs`、`poc-evidence-validator.mjs`、`font-resolution.mjs`、
@@ -166,9 +162,6 @@ POC 转高保真三类样例的调用轨迹和生成文档统计步骤完成度�
 字形墨迹诊断是测量结果而非指令：与同级上下堆叠的文字以自身文本框为参照，不以父容器中心为参照。
 最终用户确认的风格正文以目录读取结果为准；POC 交接记录并再次校验文件和风格指纹，
 文件指纹本身不能证明截图内容或实际视觉质量。
-HTML Skill 的迁移清单记录源文件、摘要和风格排除项；`resolve-theme.mjs` 校验任务目录中
-完整 DESIGN 的内容指纹，不加载另一套主题。HTML 浏览器检查、原型源文件和截图证据各自记录；
-脚本不可用、视觉评审未执行或证据过期时不得报告质量通过。第三方素材条款见打包的来源说明。
 空白画布初始化可使用 `set_design_md(onlyIfBlank:true)`，在一次已串行的 Node/WASM
 引擎调用中拒绝带有节点、设计规范或已有设计变量的文档；失败不产生命令。
 Node 仅为 `batch_design` 提取变量/主题前置参数；普通 `set_variables`、`set_themes`
@@ -181,7 +174,7 @@ UI 持久化动作未确认不能提前发布；预设异步读取必须保持�
 主题预设加载走 Node 设计事务与 draft autosave，再由常规同步拉回浏览器。
 嵌入式编辑器遇到同步冲突时将决定权交给宿主，不自动接受远端覆盖本地画布。宿主可请求 `op-bridge/snapshot` 的 `recovery` 用途，读取浏览器当前画布及版本，即使处于冲突状态。回执沿用 `snapshot-result`；读取不推送守护进程、不解除冲突，也不写入源文件。独立浏览器的服务器权威同步仍使用既有恢复逻辑。
 
-The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. Discovery supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path. With `--temp`, [`review-poc.mjs`](../../crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs) writes development runs, review plans and history outside the task directory and keeps only the current final run in `<task>/evidence/`, which the source inventory excludes; without it every run stays in `<task>/review/`.
+The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. Discovery supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path.
 
 A managed `.op` editor opts in to the refresh bridge through `managedRefresh` on initialization. The accessible refresh button sits left of Palette on the CanvasKit top bar. It sends `op-shell/refresh-canvas`; the host supplies busy and result feedback through `op-bridge/refresh-state`. `op-bridge/refresh-canvas` pulls once over the existing daemon channel. The browser rechecks the document revision and local dirty state before applying, and returns the status and applied canvas identity to the requesting host. The host may send `savedVersion` only for a confirmed disk-and-daemon update; the browser acknowledges the exact matching synced revision as saved. Managed pulls retain viewport, page identity, and valid selection, and page or camera changes alone do not write back to the daemon. A managed save snapshot returns `daemonVersion` for its exact synchronized revision, allowing the host to reject a stale file write. The `recovery` snapshot reports whether its captured revision was dirty. See [the refresh implementation](../../crates/op-host-web/src/live_sync_apply.rs).
 
@@ -197,25 +190,9 @@ reload 验收必须等待新 client 的成功 heartbeat 和真实 editor ready�
 managed_assets_tests，以及构建后的隔离 Chrome 资产和 AI 截图闭环。
 真实命令：`DSH_VERIFY_FINGERPRINT=1 DSH_E2E_CHROME=1 node --test --test-concurrency=1 packages/dsh-node-runtime/*.test.mjs`。
 
-recipe 审计覆盖全部 TSX 支持文件和 CSS，而不只检查页面入口。删除筛选条件使用原生 TagGroup，不能以带 onClick 的 Icon 拼出删除按钮；只读队列使用 ChipGroup 的共享溢出实现。通话空状态/计数/头像分别由 EmptyWidget、BadgeContainerWrapper、Avatar 提供；Callback thread 的外表面复用 Card，连接线保留为截图布局，因为 marketplace Timeline API 没有自定义 marker 插槽。ModalPanel 入场动画归位后再比较聊天气泡和头像边界，避免跨两帧测量造成伪失败。
-
-原生 TagGroup 是默认满宽的字段，嵌入已应用条件栏时必须显式 width auto、flex none，并验证标签与计数的中心线；仅检查页面没有横向溢出会遗漏多行回归。Insights 条件栏保持 48px 单行，窄屏只在该栏内滚动；Schedule page 工具栏按业务视口换行，不能用固定 min-width 与横向滚动藏住操作。
-
-POC 开发检查优先使用 SS Browser Use 打开实际本地 URL、读取 framePath 和新鲜引用并操作可见页面。验收截图显式请求 `quality: "original"`，保留完整视口的原始 PNG 文件和像素尺寸、CSS 视口、字节数及哈希；供模型显示的图片仍可能被附件服务缩小。原图模式不改变页面视口，不能冒充指定宽度检查。fullPage 与显式 viewport/annotated 互斥，仅捕获当前根文档；物理像素上限为 3200 万、最长边 32768px、PNG 20 MiB，超限分屏查看。browser_open 成功回执区分实际 url 和 requestedUrl，不能把地址栏文字当成成功；恢复时检查服务是否仍存活并复用已返回的 surfaceId；严格多视口、DOM 采集或静态证据要求仍由现有 headless fallback 满足。Browser Use 不可用或能力不足时保留旧 runner，已执行或结果不明的业务操作不自动重放。
-
-POC review 的开发和正式模式共用有界 Chromium runner：开发模式使用已启动的本地 URL 并只写独立报告；正式模式校验 DESIGN 与外壳完整性后构建一次，再一次采集交互、完整视口/裁剪截图和 live DOM。`verify-surface --capture` 检查来源、静态入口、PNG 字节/尺寸/哈希及所需完整视口后复用采集，不再次启动浏览器。手动质量判定仍需确认；开发、历史和中断模式不可交接，先前正式账本及图片保存到 history。显式同源 frame 路径支持真实鼠标、键盘、Tab 和焦点断言，跨源 frame 拒绝检查。源码 lint 排除编译 delivery 和哈希匹配的受保护外壳，完整产物指纹仍覆盖它们；可编辑 Extensions 不豁免。
-
-Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到的工具拒绝保留错误类型和错误码。未完成的传输以独立错误类型表示。HTML 验证器按声明的 scope 或 DOM 结构选择页面类型。
+Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到的工具拒绝保留错误类型和错误码。未完成的传输以独立错误类型表示。
 
 The runtime supplies discovery entry, standalone choice and canvas continuation text through `design-stage-text.mjs`. The host chooses the stage and supplies the runtime skill version.
-
-## Editable Cobalt Workspace boards
-
-The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. On a desktop Workspace the fixed secondary navigation and application share one rounded perimeter. The rim and drawer toggle render above opaque business content. Additional state boards reference the shell and foreground by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
-
-Reviewed drawer links retain their original hit area and appearance. A click can navigate to a business board. Changing only that navigation leaves the visual checks of the reusable shell instances valid. Changes to shell appearance still invalidate those checks.
-
-Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-review-gate,package}.test.mjs`.
 
 ## Provenance
 
@@ -223,14 +200,9 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
 {
   "version": 1,
   "status": "verified",
-  "task_id": "a820fe64-a20f-476b-9c90-d2a0bbfeca3c",
-  "verified_at": "2026-12-01T01:41:06.816480+00:00",
+  "task_id": "4540a50f-91a7-469a-b613-b73c0d8205dc",
+  "verified_at": "2026-12-03T03:27:53.491195+00:00",
   "sources": {
-    "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
-    "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
-    "packages/dsh-node-runtime/prototype-standalone.mjs": "de0e9b8aae0d38c64bab1a05873b10a37cd176a7f280b353fcd521ec396ef2fe",
-    "packages/dsh-node-runtime/prototype-authoring.test.mjs": "192b248a11005da2dfaae17accd8fce07f62b8c65da48a79e1cc840873c6d6da",
-    "packages/talkdesk-cobalt/tools/inspect-business-source.mjs": "62cbf360cbd4efff14340fa431763218a66ac89d058f97a54ee777eb06d937f4",
     "packages/dsh-node-runtime/headless-renderer.mjs": "60750070ecd164d232417acc47c9d6ef5cbef16e022547aadf762fb59956fd76",
     "packages/dsh-node-runtime/headless-renderer.test.mjs": "a15a19e97cf7afa781615a4869a2d482af8e4caf893422cb86604ac3e7eabeaa",
     "Cargo.toml": "8c00d949437236a529939a00b979ff2a55a2ee30af0e8f47835420b1681673d1",
@@ -247,7 +219,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "0cbef472946d0f3ec11c7865fb526c676331a8ea443ec1801bee8110ff4cdf51",
+    "packages/bun.lock": "3c097a2f0a04f7b758279e86da22bd8448b60138d0a44bbdd8105dc0ab5f64d8",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -268,7 +240,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "crates/op-editor-core/src/variables_resolve/evaluation.rs": "63949c106e12b274f5f7a095f30a58e531ca4d520a4dc077dc0708313edd89ac",
     "crates/op-dsh-engine/src/asset_semantics.rs": "e824cc1cae2126e23c8c556a521a01a70a5858d4ce8739df4086ca1dda6ffdae",
     "packages/dsh-node-runtime/ai-design-loop.test.mjs": "036abb2cb44f0734fd800c67a76e06350bc903366ead9cacc1e254b375f96233",
-    "crates/op-ai-skills/src/synapse_op_design.rs": "aa71e21aa11fe61021cf114de84833a9076225ba501d082224edbe02dffc1529",
+    "crates/op-ai-skills/src/synapse_op_design.rs": "0cc406b08c7727de013c618c5594baa661996f41395e44f584cc134416c9b680",
     "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
     "crates/op-dsh-engine/src/tool_catalog/ai_prompt_catalog.rs": "001400e5d2ba40d26fbcca1c4f402f5f73378ac807d80fab18b0d7d0456a8d73",
     "crates/op-dsh-engine/src/asset_catalog.rs": "0ccc4df25086e05e929cc9e2f359a95f8eadc611cd4053043bb0f4f8651e365d",
@@ -276,7 +248,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/design-style-plan.mjs": "0cce1c3a4cb801a5a369cc5843bf6b7449b22313e6aed4bc96d60d3a1c841255",
     "packages/dsh-node-runtime/design-canvas-plan.mjs": "677299d1011b953f99363c542981d7dfc98a7a6feb3d890e48e479bfa550a41e",
     "packages/dsh-node-runtime/design-tool-capabilities.mjs": "9670bbe2356f9b4d0b5d091b97cd1dbaad2650b8ba477b18e5c9c73d829d7e3a",
-    "scripts/stage-dsh-runtime.mjs": "9a6c5ae637b0ec26a7ce58743c5bcd39eda6034e2ad7174136c07cecb4243917",
+    "scripts/stage-dsh-runtime.mjs": "618b9e95a98b05fde03b6893eeb3d9b7f8a6e51b1548611ce054f9b99816b802",
     "crates/op-mcp/src/design_md_tools.rs": "3c64ae93c0342d6e553390057b876b8f1359e1651edd7930330342c131ee4fca",
     "crates/op-dsh-engine/src/library_tools.rs": "51d6b1361b6cffe37480b339dff1d7548f73c7e0ad31558479504cc47d67be37",
     "crates/op-dsh-engine/src/quality_tools.rs": "3cae4bf76ec15f74b8e7748d556d7588fbc464445bb3fea53caaff33b35549d5",
@@ -286,7 +258,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "crates/op-dsh-engine/src/prototype_simulation.rs": "6cc243135be5857eadfd0a34e2b501ef1f6963e9d8c7fbf05c9fc0457480814e",
     "crates/op-editor-core/src/prototype/simulate_types.rs": "5021fd46904cd494d8b845e224ee91dd45e79bfe75724f25884007bfa658dc9c",
     "crates/op-mcp/src/batch_design_result.rs": "3d0b2def64a696774d7cb55d79560eef0e48536d409d0e3561d1e0aa2df80898",
-    "crates/op-mcp/src/design_prompt.rs": "a79eb0efa6ced607a2f1792016d32017606951b9baca2c359f0fc84ab7766b6d",
+    "crates/op-mcp/src/design_prompt.rs": "3e9852e5a30f6cd5ce65ec31f500b3742f2d9114d3e86b940a0d84dc80ef5618",
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "crates/op-host-web/src/widget_host/screenshot.rs": "7f6a4dd70f24900fac96149e837fa93643991e08f85dbc688c534fcd2012550a",
     "crates/op-editor-core/src/web_sync.rs": "1254e5f3362166ae586a41d6b6fccaedc3d1c215e21fc9306a080bf258fd6b37",
@@ -302,10 +274,6 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "crates/op-host-web/src/canvaskit/mount_keyboard.rs": "14733985448414a0eeaa03eecc167cf2b364b658b2c36f15f2c730fcf63b98ad",
     "crates/op-editor-core/src/bridge_protocol.rs": "5fd7696ddc93d57db1a187faf765617604708d81804d9660a7458286f7278ab9",
     "crates/op-dsh-engine/src/quality_variables.rs": "a609755711312f70becd1602b5ab1af179962eb2b0b69366a45fd889de501209",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/verify-evidence.mjs": "60daae9140979baa10eb3f422fd43f9df30ef9b2b1192f3d745a816cee8ecbfd",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/resolve-theme.mjs": "45978c4de0de9de54e12a77ccd1f67df649ed94c48feee68719634423c012206",
-    "packages/dsh-node-runtime/html-skill-migration.test.mjs": "a48ee0fff72e86de9662f1fa3080e5e8b9b921a0d9dee88e88591867dcbd7e26",
-    "packages/dsh-node-runtime/html-skill-browser.test.mjs": "215b53b2725e63e8f3757cd49914b2306a0485493b3e14967ccbf6a7ea9f268b",
     "crates/op-dsh-engine/src/quality_tokens.rs": "7bd6c5cc1830589f880b68ccc3d7b88df6f0a15c328ffb166f92a03a19680756",
     "packages/dsh-node-runtime/design-tools.test.mjs": "0d94b121da0c600ab01a83d18e74e076fe37e1a3ef795140eec8378f8aa65a3c",
     "crates/op-design-lint/src/detectors/sibling_peers.rs": "d02106737287006a49229fb702b2f4301304bf63368bc0bc88dd14e239089253",
@@ -327,98 +295,9 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
-    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973",
-    "packages/talkdesk-cobalt/reference/source.json": "ea71c4addd8d64bbb1eee1b6cbea3afd290c7ed90e65e5ae56ecb6564d7ae508",
-    "packages/talkdesk-cobalt/tools/export.mjs": "9cf0350c644af65733dcbbf29aa4cd63ce691054f382f9af39c03402ed54497b",
-    "packages/talkdesk-cobalt/skill/references/cobalt-workspace.md": "804b04cdbe0ae4cddf143152a7a4203cc342b43feea29db1b156be1ce5d0abea",
-    "packages/talkdesk-cobalt/components/extensions/src/basic-table/table-layout-measure.ts": "f068186339c999ee80f4a435fea70a13bb1c9de539e5f43037c4942cc3ae6c8c",
-    "packages/talkdesk-cobalt/components/extensions/src/basic-table/basic-table.module.css": "548c6bb1153e4d666fa3d83ae65faae86aee858de3f3c4c68668e146accee983",
-    "packages/talkdesk-cobalt/tools/content.mjs": "d7b9c84eb1a57fdeac983af4ae1156ea5062d5c11a1eec133672458ba397aaef",
-    "packages/talkdesk-cobalt/tools/component-index.mjs": "1ee6e21def1544c27d0eb73cff59d71c43f06c9c7a1913206e6b0ffcd164d44b",
-    "packages/talkdesk-cobalt/tools/cobalt-project.mjs": "0afca37fe5afeb903689c081fccda510eaf4101a452bb00703c1df0277ddd289",
-    "packages/talkdesk-cobalt/site/src/layouts/Page.astro": "39dbea09c84b7c947d837072632f8fcee3f3b38dcb1aae05ab3fe09db5064988",
-    "packages/talkdesk-cobalt/site/src/scripts/docs-shell.ts": "699079dd1436cb79f32895a5da0b0ad28d4da17add6e762b01b820e7c57917bc",
-    "packages/talkdesk-cobalt/test/export.test.mjs": "c89182916287b6080ec99bc07050a3f9c70abf539ddf461904b9320e4e5e3f5f",
-    "packages/talkdesk-cobalt/test/site-browser.test.mjs": "76f88c5ef9e1ec166a0f6d08404ecc397ef9e1e2082193d56a3ba63469d7c861",
-    "packages/talkdesk-cobalt/tools/authoring-index.mjs": "2f8914dc7fffa90d2da6188c3a6bfb180d469dd700a5ed04f9e4afc920ec5f6d",
-    "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "e0851b36e8c8b10a1bbe6e1548c4aaeecdac9535e054869262b05eeadde407ee",
-    "packages/talkdesk-cobalt/recipes/catalog.json": "0de0b2a9f833412747c5cb2a8ff251878a7fb612e95c22472a0e46d4cb8fc030",
-    "packages/talkdesk-cobalt/recipes/list-page.tsx": "6b20341a78b8371b500d486bd738fe654f3d73727fca488230b7937cea473586",
-    "packages/talkdesk-cobalt/recipes/list-page-data.ts": "f5c55bdece74fb250ae7d29f120d0b0e5c147ac0f0b54ccd3593c337b2b75343",
-    "packages/talkdesk-cobalt/skill/references/cobalt/INDEX.md": "a415d2098d08adc112dec61eb6a5f7d372b14b25b894627219193c713a79c7c5",
-    "packages/talkdesk-cobalt/tools/cobalt-source-templates.mjs": "5df71ea6d76e40cc59a51ba2baaddab43efcb035342fc9b5e1644212760b513f",
-    "packages/talkdesk-cobalt/recipes/support/list-page-dialogs.tsx": "05fad0774d1ef661b216bf83536cc58217bd8f2beefb782874c54ff877f230a0",
-    "packages/talkdesk-cobalt/recipes/support/list-user-fields.tsx": "21838a42f97e6582831103d8edcbf57c649b1ca6827c648181b51eb8c79b69b6",
-    "packages/talkdesk-cobalt/components/extensions/src/dialog/dialog.tsx": "853ef3df233c1c0144b56ad7b4f778c3bd552b289366e7ddaf693acf9d5731c1",
-    "packages/talkdesk-cobalt/components/extensions/src/dropdown/dropdown.tsx": "82538bc740c9e856bdb684f5e7f17832ee6b0d0ff5005b0621ca579157a78bce",
-    "packages/talkdesk-cobalt/components/extensions/src/upload-file/upload-file.tsx": "fa941f2220bd5234f6b93fb5cbc49eb9964b8a0700ec83f904b48f2472b53432",
-    "packages/talkdesk-cobalt/test/list-dialogs-browser.test.mjs": "7ca21cf570b0aee36f9242cc04d273364505fd8a85d5091271daada9fb70a8d6",
-    "packages/html-prototype-review/README.md": "a0fb4dae3fd8365ee693cc54c8934825040825f5000ae0a0000bb59354fed548",
-    "packages/html-prototype-review/scripts/prepare-html-review.mjs": "09efdc25d3a7f44d74e32b1aab9651f1b21cbeadf5975e67974af6a00a5610ae",
-    "packages/html-prototype-review/scripts/html-review/review.js": "14f546e4facb31f548bf526bb80850a860171e45b63f22706ea7a17e6caf9fff",
-    "packages/html-prototype-review/scripts/html-review/page.js": "280733ad82cd7e1381afcc5a236096900c555e7578b4035f010ced14c33dfaf9",
-    "packages/html-prototype-review/tools/export.mjs": "2f31aac86a2e429212ce43045ffb670b1db71b0e7325587f537dcc120efab75e",
-    "crates/op-ai-skills/skills/synapse-design-html/references/html-review.md": "1199b61b423c71b57b2ec94d0037e262bd195eec2c821071b11c5ffd1691fa92",
-    "packages/talkdesk-cobalt/recipes/card-widgets.tsx": "59efa6de48c184edca0be1a80013662b99a58e9e77047a5201c4d06974522783",
-    "packages/talkdesk-cobalt/recipes/echarts-gallery.tsx": "e646abb507aa5087f38745c974501e68d0831893cbe5d0c78c6435e50eb5af8d",
-    "packages/talkdesk-cobalt/recipes/team-schedule.tsx": "416fd94b7b677a0958c31eca6460990aeea89a840301fc0777151d734dfc0966",
-    "packages/talkdesk-cobalt/recipes/support/reference-charts.tsx": "0fc6686944d0824dc6f526c0cb8c1a1558a6747c6c83066bb759292c73199050",
-    "packages/talkdesk-cobalt/recipes/support/schedule-timeline.tsx": "a9154cf1b53c92a968f8c57501dfd3a1cc32bc4721f43813fa935dd70cc2d001",
-    "packages/talkdesk-cobalt/recipes/support/schedule-header.tsx": "8d00b0d55bda432b84ba09cde09a66204718defcaf6e8acadce406d635db2c29",
-    "packages/talkdesk-cobalt/recipes/support/schedule-data.ts": "e6f14ae1e965f7eedcba571d1182585ae897b9e6c8541faf8663f9e6f12dea2b",
-    "packages/talkdesk-cobalt/recipes/support/widget-patterns.tsx": "a5acb61620bd41ccb562cc63f0246351fddb0207a6090eaf3769ce1c1549c2aa",
-    "packages/talkdesk-cobalt/recipes/support/team-schedule.css": "f9b9130e2fc5c84cc07ae5ac0272acf6887874dabba11741300dc90bd00cc2a2",
-    "packages/talkdesk-cobalt/recipes/support/widget-gallery.css": "9b3f65b5a9ec7e54268375ae015bdcb3ed1abaa46b8c745d2a7bcaf3b82c1f87",
-    "packages/talkdesk-cobalt/recipes/support/recipe-sources.json": "6fcb0a5ab65c02d3c8def00d1612380b40cc65380be78d4fc94bd348c0a92e44",
-    "packages/talkdesk-cobalt/test/reference-recipes-browser.test.mjs": "b029cebfd5043859484da3d01344775c77e33e273be9ddee0daa9235d490cf78",
-    "packages/talkdesk-cobalt/components/extensions/src/timezone-dropdown/timezone-dropdown.tsx": "e1133785f2188c8b25843f9df6b73fa8576d521d893c038ef57130ec1eb72783",
-    "packages/talkdesk-cobalt/content/components/extensions/timezonedropdown.mdx": "f316d12e54dfe896e2170471734b951902b4ea3188a12ef49e7a4145ca5c0a96",
-    "packages/talkdesk-cobalt/recipes/support/filter-button.tsx": "c62bb83168efb253664d55e044479df56daaeeff4db0ff2926f460d0c0e4af42",
-    "packages/talkdesk-cobalt/recipes/support/insights-chart.tsx": "26856c854ea12d13609c432a7996cb94e6cde63aa13ab509e46571ac42bc1ff0",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "0fbb8ba3d26562b0352b7c7ee5d48a9e0dc228a3cfcfe3d0403d31b8f259fcd1",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-browser-actions.mjs": "1433ae1a1abd96041355621e4a77754008e130c11ff21afc4b12c5536378e66f",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "b1a211b156d570fbfc7826b047fa49be67744ab65cac6bb2adc8de1fb4150f0c",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "53b33c927428dfa251ad8e974443fbc864eb76797170e4b1175ec4da0da3eddf",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "272e947e882f5503e27e12cc7df53b7c4f22d1cb24114a209b548b0544746dc9",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "f29c2dd4d11a880ce2aaa97260d3aa1b9197a943765feb0713dd723fe222f5d7",
-    "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "6888a4d7073d871e052f9b562898adb01db421de908d6e1e3af4e7fee128a8bb",
-    "packages/talkdesk-cobalt/templates/project/app.tsx": "e5371b421e92d3427170b7bed6ffdb9d63a133bdbdbb43cd1e179a49e0b297ac",
-    "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
-    "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
+    "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973"
   },
-  "reason": "Version moves to .22 with the same Node/WASM archive and immutable consumer lock format.",
-  "evidence": "Reviewed the package version, Bun lock, workflow tag validation and release policy test."
+  "reason": "Removed the Cobalt prototype authoring and Workspace board sections and the skill migration facts; the runtime now ships only the generic design skill and the engine.",
+  "evidence": "packages/dsh-node-runtime/package.test.mjs; scripts/stage-dsh-runtime.mjs; scripts/design-contract.mjs"
 }
 ```
-
-Cobalt 运行时资源由 `packages/talkdesk-cobalt/tools/export.mjs` 输出到原 HTML Skill 路径；公开文档和 AI 新界面推荐共用扩展名单，recipe 依赖仍可通过源码索引解析；`cobalt-reference/registry/authoring.json` 索引 Cobalt Extensions 组件、示例与 recipe，`bundle.json` 记录内容 revision 和哈希。Astro 站点只负责展示同一份来源，不参与 MCP 路由。项目脚手架将完整 Cobalt 扩展源码复制到 `src/components/cobalt-extensions/` 并重写 recipe/示例为本地相对导入；不生成扩展 package.json、npm/file 依赖或包名别名，普通设计会话不访问外部文档 checkout。组件 INDEX、目录 README、recipe 说明和 AI-INDEX 由同一作者源生成；cobalt-lookup.mjs 提供有界搜索及按 ID 解析实际 API/源码路径，--read-source 读取完整实现、类型、CSS 和递归本地依赖。copy-source 支持独立页面，不安装依赖或修改已有 package.json。禁止安装 `@openpencil/cobalt-extensions`。recipe 记录默认导出、支持源码、依赖、覆盖状态和接入限制，项目副本保留完整文档与调整后的路径。完整 ListPage 组合扩展 BasicTable、SidePanel 和 marketplace Toolbar，选择提示通过 BasicTable 的 messageComponent 放在列头下方、数据行上方；不提供旧包名、资源路径或项目的兼容适配。
-
-Workspace 脚手架固定 pnpm 11.7.0，并生成独立的 pnpm-workspace.yaml 以保留 React 18、显示旧 Cobalt peer 警告并允许 esbuild。shell/shell.css 的居中适配只写入项目副本；BasicTable 源码、完整 List page recipe、组件 API、集成说明与 Cobalt 提示词共同约束表格无外框、无圆角和无左右包裹留白。
-
-Both preview adapters copy the canonical HTML review chrome.css: 44px including border, 32px desktop buttons and 36px narrow buttons. Workspace retains review-toolbar/review-dropdown/scenario state wiring and Feature flags; ordinary HTML has Size, Page state and Reset only. Shared SVG masks and theme colors preserve stable accessible names and prototype-* locators.
-
-ListPage 的创建和导入通过复制的 Extensions Dialog/FormField/Input/Dropdown/UploadFile 实现，支持 TSX 工作流辅助源码随 recipe 一起索引和复制。Dialog 内的 PortalProvider 将嵌套菜单留在模态焦点边界内；无后端时只演示内存创建或文件选择，异步宿主失败保持弹窗以便重试。
-
-Workspace 的手机预设和通知列表由自有模板控制。列表必须验证真实 shell iframe 中分页可见、行与列滚动和标题组中心偏差；仅孤立页面或无溢出不能证明完整布局。Echart insights 的 ECharts 渲染器随 recipe 支持源码复制，registry 同时列出 support CSS 和 echarts 依赖；仍无新增引擎工具或生产 Atlas/WFM 服务。
-
-Cobalt SidePanel 为 body 内旧 marketplace 控件提供局部 PortalProvider，使 MultiDropdown 等弹层处于模态的焦点与层级边界内；不要靠增大全局 z-index 或强制点击绕过遮挡。Insights 按原生 SelectionGroup 的 radiogroup/radio 语义操作，Agent 筛选使用有名字的 MultiDropdown 入口与搜索框。
-
-Cobalt FormField 的直接控件必须具有正常文本行高：Box 的 0 行高可令原生 Checkbox 标签布局高度为零，使 20px 伪元素向上覆盖字段标签。维护版 FormField 为直接控件提供 20px 行高，并保留 8px 标签间距；验收同时测 checkbox 布局高度和可见间距，不只检查表单外边距。
-
-标题组审查必须同时检查字体/行高和文本框间隔：gap 较小仍可能被 40px 标题行高造成的留白放大。紧凑 Users 头部通过扩展 Typography 透传原生 Cobalt medium scale（24px/32px），使用 gap 0，不以负 margin 裁切行框或改变 h1 语义。
-
-Insights 的复制闭包包含 header-actions/Copilot 源码与官方 Popover、ChatBubble 依赖。Cobalt 组件会动态插入 CSS，页面布局覆写需用组件作用域的足够选择器优先级，并实测原生 Flex 的整行默认宽度；不能用只通过交互的测试证明标题右侧对齐。Copilot Textarea 的 React Aria onKeyDown 只处理发送键，其余键调用 continuePropagation，才能让原生 ModalPanel 接收 Escape；完整 Workspace iframe 测试覆盖这一点。ECharts 还需监听主题 stylesheet load，因为原型首次挂载可能早于 CDN 变量就绪；卸载时移除监听。
-
-Copilot 消息的内容列使用 width auto 与非增长 flex，发送气泡靠右并附尾随 tiny Avatar；不要用 grow/stretch 将短文本气泡撑成整行。ChatBubble 的最大宽度和长词换行保持在聊天记录宽度内。Ask Copilot 沿用原生透明样式，不另设静止背景；浏览器断言覆盖它相对 Export 的顺序与短消息几何。
-
-普通 HTML review 库由独立模块导出到 HTML Skill 资源，不在提示词中重建 HTML/CSS/JS。项目副本校验静态文件哈希；新增控制库不引入 Host/Client 或 MCP 协议。状态通过业务页 URL/适配器切换，HTTP 本地多页导航保留当前业务入口；Reset 不清理业务存储。截图与 DOM 检查进入 businessEntry，完整来源指纹包含 preview 与 prototype-review 资源，避免 iframe 外层空 DOM 误判为通过。主 Skill、构建指南和 pocResolved 指令明确排除高保真中的预览专用控件，严格复刻也适用。
-
-Card widgets、ECharts gallery 与 Schedule page 通过同一 recipe/source-copy 导出链分发，支持文件包含共享 ECharts 渲染器、样例指标/事件和局部 CSS。主题和视口观察器在卸载时释放。静态原型的菜单注册由宿主项目配置控制；recipe 的可发现性不自动修改已有项目的 Dock 或页面路由。
-
-TimezoneDropdown 的可选 customInput 由原生 marketplace Dropdown 连接点击/ref；本地触发器桥同步 disabled 与 aria-expanded。默认字段模式保留。该适配、角标、工具栏和图表布局均属于复制到项目的源码，不更改 upstream、MCP 或 SS Host/Client 合约。
-
-Workspace adapter 7 merges built-in Dock entries by canonical ID, preserving official SVG URLs, titles and drawer shape. Built-in iconName is optional and cannot override the official icon; custom apps retain their icon contract. Registry schemaVersion remains 1. cobalt-source.json protectedFiles inventories and hashes shell, prototype-runtime, main and the verifier; builds run verify-workspace-shell before Vite. Business pages and Extensions stay editable, and existing projects are not automatically upgraded.
-
-Copied Extensions use a private popup-dismiss-boundary with native close callbacks for innermost Escape, outside pointer/focus and business-frame blur. React portal ownership is checked after propagation; native exit animations require aria-expanded reactivation. Legacy MultiDropdown close renders can remove tabindex, so the labelled trigger preserves keyboard focus. Non-search dropdowns also accept Escape when focus remains on body. StatefulPopup keeps a normal target: changing it to a function switches to its controlled visible mode.
-
-Component copy filters operate relative to the component source root, including installed runtime ancestors named node_modules/test/dist. Staging verifies registry-declared files and copied bytes before promotion. Workspace creation also requires the complete project template, including the scoped registry configuration and pnpm settings, before publishing a project. POC waitFor stable waits for finite target/ancestor motion and stable bounds without changing CSS; Browser Use settle supplies the visible-page equivalent. DOM inspection excludes ancestor-hidden/clipped controls and deduplicates identical observations. Local revisions use selected development sessions; whole-source/PNG fingerprints still gate final evidence, so cross-revision dependency-based reuse is not claimed. Fixed-version bundled Cobalt documentation is the default when MCP is unavailable unless the user explicitly requires MCP.

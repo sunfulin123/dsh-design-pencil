@@ -29,12 +29,12 @@
 {
   "version": 1,
   "status": "verified",
-  "task_id": "a6d34fee-b76d-46f1-9813-b769a503f3c1",
-  "verified_at": "2026-11-16T04:52:24.639458+00:00",
+  "task_id": "4540a50f-91a7-469a-b613-b73c0d8205dc",
+  "verified_at": "2026-12-03T03:27:53.768307+00:00",
   "sources": {
     "AGENTS.md": "7da0c473de69169cfb78912511768de09471c37b27dda73ffa5a7c86ba8694ce",
     "CLAUDE.md": "bc7d7d08404221dac202b49a8ae99a6d27852c065739aa56962d38354392b235",
-    "COMMANDS.md": "69c13b7656a540249a0beb84c3b468564842d11cd1ca78682d1de2e0881f09a0",
+    "COMMANDS.md": "46e46b73fde1a1a129c02a9f32eed10f193230e06d84e13a7b1651fa1f529458",
     "CODING_STANDARDS.md": "ffcd96889725001358ffcddc9dd58ace062c20b286823677b25a3c28bbb5f78d",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
     "REVIEW.md": "27935d6e64cb4ed95272e396530c1aed3d1ea16f156e78b8ca8d31fc404488b4",
@@ -52,9 +52,9 @@
     ".github/instructions/rust.instructions.md": "249ba9f96f46a7f774388ee789b78fa18ee4c73c305334b63e42f72c80f44291",
     ".github/instructions/javascript.instructions.md": "258739dfde0348a64036ab71cd3a6c956cc4e641e931df8b322304ee3a160c09",
     ".github/workflows/maintenance.yml": "a766085afc8367de20e2b85778d4f1401b072a2ec09516fe317f3e9bd4bb3f0d",
-    "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e"
+    "ARCHITECTURE.md": "1659dfb1a0fed0ffdd7788e16e0accad9d3389c0af0301da81ab1471c929fb2f"
   },
-  "reason": "Navigation recovery and long-page coverage retain manual acceptance, static delivery and source-maintenance gates.",
-  "evidence": "DEVELOPMENT.md; REVIEW.md; crates/op-ai-skills/skills/synapse-design-html/references/poc-review.md"
+  "reason": "COMMANDS.md changed (Cobalt authoring commands replaced by the contract manifest and internal-content check); the evidence list no longer names the removed POC review guide.",
+  "evidence": "COMMANDS.md; DEVELOPMENT.md; REVIEW.md"
 }
 ```
