@@ -93,17 +93,8 @@ embedding host override > 临时 MCP override > 设备偏好。
 [RGBA PNG 编解码](packages/dsh-node-runtime/png-rgba-codec.mjs)、
 [系统设备外框与根节点识别](packages/dsh-node-runtime/device-frame.mjs)、
 [代码上下文过滤与回退](packages/dsh-node-runtime/design-code-context.mjs)、
-[发现漏斗与结构化问答选项门禁](packages/dsh-node-runtime/design-discovery-gate.mjs)、
-[草稿画布契约](packages/dsh-node-runtime/draft-canvas-contract.mjs)、
-[分页质量与 lint 门禁](packages/dsh-node-runtime/draft-quality-gate.mjs)、
-[发布评审回执门禁](packages/dsh-node-runtime/draft-review-gate.mjs)、
-[POC 证据台账校验](packages/dsh-node-runtime/poc-evidence-validator.mjs) 以及
 [受管守护进程/MCP 客户端协议辅助](packages/dsh-node-runtime/managed-mcp-client.mjs)——均归属
-`packages/dsh-node-runtime` 并随运行时打包发布；`ss-dsh-design` 仅负责 DSH 会话、沙箱文件权限、
-用户选择 UI、HTTP 授权和注入，设计指导与领域门禁不在插件中重复实现。面向模型的工具说明、
-各步骤指令、路由策略拦截文案与可读取的指导分区清单由
-[design-workflow-text](packages/dsh-node-runtime/design-workflow-text.mjs) 和
-[design-tool-text](packages/dsh-node-runtime/design-tool-text.mjs) 定义，插件只读取。
+`packages/dsh-node-runtime` 并随运行时打包发布。设计流程门禁与面向模型的文本: Owned by Synapse Studio; not part of this runtime.
 运行时构建将核心 skill 复制到 wasm 构建产物；发布 staging 校验源码一致并写入哈希清单。
 
 运行时只含通用引擎：HTML POC 技能、Cobalt 工作区脚手架、原型预览与评审辅助、Talkdesk 参考资料不属于本仓库，由 Synapse Studio 持有。发布 staging 额外写入 `design-contract.json`（契约版本、引擎工具及其 schema 哈希、辅助模块导出、协议版本、引擎文档哈希、内置变量库 id）与 `engine-docs/*.md`，二者与其余文件一同进入哈希清单，供使用方在注册前校验。[check-no-internal-content](scripts/check-no-internal-content.mjs) 在 CI 中拒绝已移出的路径和内部 registry、包作用域、仓库引用进入源码或发布产物。
