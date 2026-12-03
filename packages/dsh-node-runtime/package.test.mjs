@@ -14,7 +14,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   context.after(() => rm(root, { recursive: true, force: true }))
   const runtime = join(root, 'packages/dsh-node-runtime')
   const files = [
-    'workspace-template/default.op',
     'package.json', 'cli.mjs', 'offline-cli.mjs', 'document-file.mjs', 'document-store.mjs',
     'engine-session.mjs', 'node-host.mjs', 'static-assets.mjs', 'color-sampler.mjs', 'screenshot-renderer.mjs',
     'draft-recovery.mjs', 'document-history.mjs',
@@ -22,13 +21,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
     'figma-fidelity.mjs', 'png-diff.mjs', 'asset-directory.mjs', 'asset-store.mjs', 'host-http.mjs',
     'png-fixture.test-helper.mjs',
     'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm', 'wasm/design-skill.md',
-    'skills/synapse-design-html/SKILL.md', 'skills/synapse-design-html/scripts/capture-poc.mjs',
-    'skills/synapse-design-html/references/html-review.md',
-    'skills/synapse-design-html/references/judgement.md',
-    'skills/synapse-design-html/references/layout-sections-and-cards.md',
-    'skills/synapse-design-html/references/harden-and-edge-cases.md',
-    'cobalt-reference/source.json', 'cobalt-reference/content/registry.json',
-    'cobalt-reference/content/components/core/button/button.md',
     'web-bundle/index.html', 'web-bundle/op_host_web.js',
     'web-bundle/op_host_web_bg.wasm', 'web-bundle/snippets/bridge.js',
     'web-bundle/canvaskit/canvaskit.js', 'web-bundle/canvaskit/canvaskit.wasm',
@@ -61,11 +53,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   const skillSource = join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md')
   await mkdir(dirname(skillSource), { recursive: true })
   await writeFile(skillSource, 'wasm/design-skill.md')
-  for (const path of files.filter(file => file.startsWith('skills/synapse-design-html/'))) {
-    const source = join(root, 'crates/op-ai-skills', path)
-    await mkdir(dirname(source), { recursive: true })
-    await writeFile(source, path)
-  }
   const destination = join(root, 'output')
   const manifest = await stageRuntime({ root, destination, revision: '1'.repeat(40) })
   assert.equal(manifest.runtime, 'node-wasm')
@@ -75,16 +62,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.equal(manifest.openPencilVersion, '0.8.5-synapse.24')
   assert.ok(manifest.files['wasm/op_dsh_engine_bg.wasm'])
   assert.ok(manifest.files['wasm/design-skill.md'])
-  assert.ok(manifest.files['skills/synapse-design-html/scripts/capture-poc.mjs'])
-  for (const path of ['scripts/prepare-html-review.mjs', 'scripts/html-review/review.html', 'scripts/html-review/review.js', 'scripts/html-review/review.css', 'scripts/html-review/page.js', 'references/html-review.md']) {
-    assert.ok(manifest.files[`skills/synapse-design-html/${path}`], path)
-  }
-  assert.ok(manifest.files['skills/synapse-design-html/references/judgement.md'])
-  assert.ok(manifest.files['skills/synapse-design-html/cobalt-reference/source.json'])
-  assert.ok(manifest.files['skills/synapse-design-html/cobalt-reference/content/registry.json'])
-  assert.ok(manifest.files['skills/synapse-design-html/cobalt-reference/content/components/core/button/button.md'])
-  assert.ok(manifest.files['skills/synapse-design-html/cobalt-reference/components/extensions/src/react-app-env.d.ts'])
-  assert.ok(manifest.files['skills/synapse-design-html/templates/cobalt/vendor/workspace-shell/theme.ts'])
   assert.ok(manifest.files['color-sampler.mjs'])
   assert.ok(manifest.files['screenshot-renderer.mjs'])
   assert.ok(manifest.files['draft-recovery.mjs'])
@@ -96,26 +73,21 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.ok(manifest.files['web-bundle/op_host_web_bg.wasm'])
   assert.ok(manifest.files['web-bundle/assets/i18n/ja.json'])
   assert.ok(manifest.files['web-bundle/snippets/bridge.js'])
-  assert.ok(manifest.files['workspace-template/default.op'])
   assert.ok(manifest.files['node_modules/quickjs-emscripten-core/dist/index.js'])
   assert.ok(manifest.files['node_modules/@jitl/quickjs-wasmfile-release-sync/dist/index.js'])
   assert.ok(manifest.files['node_modules/@jitl/quickjs-ffi-types/dist/index.js'])
   assert.equal(manifest.files['node_modules/quickjs-emscripten-core/dist/index.d.mts'], undefined)
   for (const path of Object.keys(manifest.files)) {
-    if (path.startsWith('skills/synapse-design-html/')) {
-      // Prototype sources include the pinned shell and CSS module declarations.
-      assert.doesNotMatch(path, /(?:^|\/)(?:node_modules|target|__tests__|test)(?:\/|$)|\.test\./)
-    } else {
-      assert.doesNotMatch(path, /(?:^|\/)(?:vendor|target)(?:\/|$)|\.test\.|\.d\.ts|build-web|prompt_center|op-host-web-server/)
-    }
+    assert.doesNotMatch(path, /(?:^|\/)(?:vendor|target)(?:\/|$)|\.test\.|\.d\.ts|build-web|prompt_center|op-host-web-server/)
+    assert.doesNotMatch(path, /^skills\/|^workspace-template|^cobalt-reference|^(?:prototype|workspace)-/, `${path} is Talkdesk content that SS owns`)
     if (path.startsWith('node_modules/')) {
       assert.match(path, /^node_modules\/(?:quickjs-emscripten-core|@jitl\/(?:quickjs-wasmfile-release-sync|quickjs-ffi-types))\//)
     }
   }
   const persisted = JSON.parse(await readFile(join(destination, 'openpencil-runtime.json')))
   assert.deepEqual(persisted, manifest)
-  await writeFile(join(runtime, 'skills/synapse-design-html/scripts/capture-poc.mjs'), 'stale')
-  await assert.rejects(stageRuntime({ root, destination, revision: '1'.repeat(40) }), /skill resource differs/)
+  await writeFile(join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md'), 'stale')
+  await assert.rejects(stageRuntime({ root, destination, revision: '1'.repeat(40) }), /Design skill differs/)
   assert.deepEqual(JSON.parse(await readFile(join(destination, 'openpencil-runtime.json'))), manifest)
 })
 test('the staged real runtime starts a managed host with every imported module', async context => {

@@ -38,8 +38,6 @@ EXCLUDED_PREFIXES = (
     "crates/op-host-web/pkg-webgl/", "crates/op-web-sdk/pkg/",
     "crates/op-host-web/assets/canvaskit/",
     "packages/op-chrome-extension/vendor/",
-    "packages/talkdesk-cobalt/site/.astro/",
-    "packages/talkdesk-cobalt/site/public/",
 )
 COMMENTS = {"line_comment", "block_comment", "comment", "html_comment"}
 TEST_NAME = re.compile(r"(?:^test_|_tests?$|[.](?:test|spec)(?:[.-]|$))")
