@@ -132,7 +132,7 @@
     "crates/op-host-services/src/mcp_live/design_md_route.rs": 694,
     "crates/op-host-services/src/mcp_serve.rs": 554,
     "crates/op-host-services/src/mcp_serve/tests_transport.rs": 602,
-    "crates/op-host-services/src/mcp_serve/tool_profile.rs": 555,
+    "crates/op-host-services/src/mcp_serve/tool_profile.rs": 550,
     "crates/op-host-services/src/provider_probe.rs": 577,
     "crates/op-host-services/src/web_chat_standard.rs": 699,
     "crates/op-host-services/src/web_credentials.rs": 501,

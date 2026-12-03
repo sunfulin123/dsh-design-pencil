@@ -29,8 +29,8 @@
 {
   "version": 1,
   "status": "verified",
-  "task_id": "4540a50f-91a7-469a-b613-b73c0d8205dc",
-  "verified_at": "2026-12-03T03:27:53.768307+00:00",
+  "task_id": "73b82382-8294-48b2-861d-89850355800d",
+  "verified_at": "2026-12-03T04:14:35.069606+00:00",
   "sources": {
     "AGENTS.md": "7da0c473de69169cfb78912511768de09471c37b27dda73ffa5a7c86ba8694ce",
     "CLAUDE.md": "bc7d7d08404221dac202b49a8ae99a6d27852c065739aa56962d38354392b235",
@@ -52,9 +52,9 @@
     ".github/instructions/rust.instructions.md": "249ba9f96f46a7f774388ee789b78fa18ee4c73c305334b63e42f72c80f44291",
     ".github/instructions/javascript.instructions.md": "258739dfde0348a64036ab71cd3a6c956cc4e641e931df8b322304ee3a160c09",
     ".github/workflows/maintenance.yml": "a766085afc8367de20e2b85778d4f1401b072a2ec09516fe317f3e9bd4bb3f0d",
-    "ARCHITECTURE.md": "1659dfb1a0fed0ffdd7788e16e0accad9d3389c0af0301da81ab1471c929fb2f"
+    "ARCHITECTURE.md": "4768a2f6277d64647e220069d3fb1a4cff5243222866c3f29e2988daeb1a23af"
   },
-  "reason": "COMMANDS.md changed (Cobalt authoring commands replaced by the contract manifest and internal-content check); the evidence list no longer names the removed POC review guide.",
-  "evidence": "COMMANDS.md; DEVELOPMENT.md; REVIEW.md"
+  "reason": "ARCHITECTURE.md changed only to remove deleted modules and guidance; the standards entry's rules and commands are unaffected.",
+  "evidence": "ARCHITECTURE.md; COMMANDS.md; DEVELOPMENT.md; REVIEW.md"
 }
 ```

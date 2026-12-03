@@ -10,50 +10,31 @@ HTML 多界面导入先分析源和可达状态，再用实际交互捕获并在
 
 ## AI 设计风格
 
-新建设计任务时，模型在已有的需求理解步骤为业务场景拟定简短的英文中划线名称。临时验收目录和默认画布文件共用这个任务名。
+新建设计任务使用简短的英文中划线业务名称。临时验收目录和默认画布文件共用这个任务名。
 
-New OP designs use English for copy, node names and metadata. The authoring guide asks the model to provide a name and design note for every node, with purpose, accessibility and interaction details where applicable. The inspector uses English for inferred metadata and preserves supplied metadata. The build and review prompts describe the per-node checks.
+New OP designs use English for copy, node names and metadata. The inspector uses English for inferred metadata and preserves supplied metadata.
 
 New OP designs, imports, and HTML prototypes use business-named workspace task directories. A stable hash of the task identity distinguishes tasks with the same business name. Later Chats open and edit the existing artifact at its saved path.
 
 Edits to a `.op` already open in the current chat use that canvas’s live editing and save channel. Successful AI edits to an existing file are persisted immediately; unpublished drafts use checkpoints. A saved HTML import batch can update the same canvas. If local edits need attention, the captured batch remains available for publishing after the editor is ready.
 
-The Design skills require the author to identify state transitions in source designs and references before finalizing the screen plan. Editable designs preserve the referenced states as boards or component variants and check the content reached by each transition.
+风格源集中在 `packages/design-data/styles/`，新目录中的 `DESIGN.md` 在构建时自动发现，现有 id 保持兼容。旧主题库与备用配色不是风格来源。
 
-风格源集中在 `packages/design-data/styles/`，新目录中的 `DESIGN.md` 在构建时自动发现，现有 id 保持兼容。
-
-OP 设计指导采用对话、现有文档和风格目录三层上下文。新设计未指定风格时由宿主呈现
-实际风格目录并推荐 Talkdesk Cobalt，预选本身不代表用户确认；已有设计默认沿用其设计规范。
-核心运行时提供 `synapse-design` Skill，DSH 宿主在创建新草稿前收集已有对话和所选 Project 的相关资料，
-只就影响设计的未知业务事实补问；模型仍需如实说明读取了哪些资料及哪些资料不可用。
 未完成的设计草稿按聊天隔离保存在工作区 `.synapse/op-design`，模型切换后可恢复。新任务的交付物放在 `.synapse/<kind>/artifacts/<业务名>-<hash>/`，评审过程等临时数据放在 `.synapse/<kind>/temp/<业务名>-<hash>/`，由宿主在 72 小时后清理。
-统一 `synapse-design` 默认跟随用户当前会话语言提问与汇报，但设计产物内的全部界面文案（含 HTML POC 原型与 `.op` 画布节点）始终默认使用英文，仅当用户明确要求使用其他语言设计（或局部编辑既有非英文设计）时才切换至该语言并启用单语种一致性与 CJK 排版规则；
-HTML POC authoring, the discovery funnel, route confirmation and the POC handoff gate: Owned by Synapse Studio; not part of this runtime.
-旧主题库与备用配色不是风格来源。`synapse-design/3` 按编号阶段组织执行，共享引擎中立的
-[判断与底线规范](../../crates/op-ai-skills/skills/synapse-design/judgement.md)
-（界面类型取舍、六类内容状态、表单与下拉右侧箭头 12–16px 留白、文案；设计判断含意图回溯、组间/组内/组件内
-三级空间、同级分组标题缩进与间距一致、角标与容器边缘留白、几何与视觉对齐、风格转译；阻断性质量底线；
-证据与交付规则；五维评审）。指导按阶段下发：规划取判断规范，构建取
-[引擎构建指南](../../crates/op-ai-skills/skills/synapse-design/build.md)（骨架到填充、Hug/Fill 契约、
-横向行宽与下拉箭头间距、中文字体与标点行距、关联组件与变量绑定），审阅取
-[评审方法](../../crates/op-ai-skills/skills/synapse-design/review.md)（先确认内容可见再评价间距，整体/分组/细节三个尺度），
-修改取[反馈处理](../../crates/op-ai-skills/skills/synapse-design/feedback.md)，专项问题按需读取
-[专项参考](../../crates/op-ai-skills/skills/synapse-design/craft.md)；`full` 仅供未加载 Skill 的宿主一次性取得全文，
-局部编辑提示不内联整套新设计底线。
+
+Guidance, the HTML POC authoring flow, the discovery funnel, workflow gates and model-facing text are owned by Synapse Studio; not part of this runtime.
+
 可见的空文本（无组件属性默认值与变量绑定）、指向缺失组件的实例、未命中组件直接子树节点的实例覆盖或无效组件属性属于
 内容缺失，由 lint 以错误级别阻断。渲染后文字被遮挡或裁切目前不做确定性检测。无宿主依赖的选区
 CanvasKit 精确渲染与墨迹测量、PNG 编解码、系统设备外框、代码上下文净化及受管 MCP/守护进程客户端协议统一由
 `packages/dsh-node-runtime` 实现并随运行时分发，DSH 插件仅保留宿主会话、沙箱文件边界与前端交互适配。
-Design workflow gates, POC evidence validation and model-facing workflow, tool and stage text: Owned by Synapse Studio; not part of this runtime.
-用户明确要求导入已有 HTML 文件/网页或 Figma 文件/链接时，使用宿主的专用来源导入入口创建独立可编辑文档，不要求经过从零设计的风格选择和 POC 阶段；来源访问权限和认证错误仍须如实报告。Figma 部分导入的可编辑内容可单独保存，报告未完成的项目。打开产物使用本次写入回执；导入中断时仅核对此次明确的目标和来源证明。禁止用 AI 自行生成的中间 HTML 绕过已约定的设计路线。
+用户明确要求导入已有 HTML 文件/网页或 Figma 文件/链接时，使用宿主的专用来源导入入口创建独立可编辑文档；来源访问权限和认证错误仍须如实报告。Figma 部分导入的可编辑内容可单独保存，报告未完成的项目。打开产物使用本次写入回执；导入中断时仅核对此次明确的目标和来源证明。
 大画布分区创建和按需浅层读取，避免将完整图层树反复加载到模型上下文；具体执行结果仍需实测。
 截图已采集不等于模型已经查看。
 提问或比较某种风格并不等于选择；只让 AI 决定布局或颜色，也不等于委托其选择主题。
 AI 按需检查布局和真实截图、修复并复测；不可用的检查必须如实说明。
-Skill 要求 AI 分页读取目标画板的 lint，结合角色、布局和截图区分确认的问题与建议，
-只修改已确认的问题；同级差异和嵌套深度不是批量改写或删除节点的授权。
-对于结构和语义相同的重复设计，Skill 提示 AI 发现或创建真正关联的组件实例，保留文本、
-样式和交互差异；独立复制不等同于关联复用。检查结果只是候选，是否抽取仍由设计上下文决定。
+lint 分页结果须结合角色、布局和截图区分确认的问题与建议；同级差异和嵌套深度不是批量改写或删除节点的授权。
+结构和语义相同的重复设计由组件复用检查给出候选，独立复制不等同于关联复用，是否抽取仍由设计上下文决定。
 交互区域检查按实际布局给出分级建议，AI 需要结合设备、相邻控件和裁剪情况修复并重新检查。
 
 ## 产品边界与能力
@@ -143,32 +124,30 @@ Present 与坐标形式的 `simulate_prototype` 共用画板最终布局中的�
 {
   "version": 1,
   "status": "verified",
-  "task_id": "4540a50f-91a7-469a-b613-b73c0d8205dc",
-  "verified_at": "2026-12-03T03:27:53.219339+00:00",
+  "task_id": "73b82382-8294-48b2-861d-89850355800d",
+  "verified_at": "2026-12-03T04:14:34.548466+00:00",
   "sources": {
-    "ARCHITECTURE.md": "1659dfb1a0fed0ffdd7788e16e0accad9d3389c0af0301da81ab1471c929fb2f",
+    "ARCHITECTURE.md": "4768a2f6277d64647e220069d3fb1a4cff5243222866c3f29e2988daeb1a23af",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
     "COMMANDS.md": "46e46b73fde1a1a129c02a9f32eed10f193230e06d84e13a7b1651fa1f529458",
-    "crates/op-dsh-engine/src/tool_catalog.rs": "2453cce3b0c9f8c336fd92bc6397f2653272e2ae21c76b528063ab4a6e033785",
+    "crates/op-dsh-engine/src/tool_catalog.rs": "5eee72ee7652fa27e08789416625a7c9ca1299d4032b5b7997dc6ad6793fdf88",
     "crates/op-editor-core/src/text_selection.rs": "270195a858b26d0a27ece525db94258ecc543877cd7b60b913499ae34a9a7956",
     "crates/op-editor-core/src/text_selection_summary.rs": "adb1df6ef6b63d135351fbfc3ce91f26e16e58b35ff57547f2d9bae2280f6609",
     "crates/op-editor-core/src/text_insertion.rs": "666f8cd67867e665045a403d65d7fc0353b42f62e4b733c2aa084d4c5d39ec2d",
     "crates/op-host-web/src/web_clipboard.rs": "99a5719ff1cda613df019fe36ddbb6268f6c2400ec91da6ac5923c2f140b166b",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "packages/dsh-node-runtime/design-style-plan.mjs": "0cce1c3a4cb801a5a369cc5843bf6b7449b22313e6aed4bc96d60d3a1c841255",
-    "packages/dsh-node-runtime/asset-tools.mjs": "0fd1fcabdc68a4f1fb628816f5a38c93f5a2052d6347b59987d0048605b1cd9b",
+    "packages/dsh-node-runtime/asset-tools.mjs": "570677d060c76b4e8806887f1c2b2044c16b23cee7cec0dfdd77fdb559cfd669",
     "packages/dsh-node-runtime/asset-directory.mjs": "17d2e60ce7cbdf3f262a0c4009b9acf619add933e7fb47db2a0edaa37eec79e7",
     "crates/op-host-web/src/selection_push_queue.rs": "ba3cfdb9f516b8b72aa6da19a2ddedc098946ca1cc4c736d2fe2ef413bc290ca",
     "crates/op-host-web/src/vscode_bridge/selection_history.rs": "b01c377d4f0190dfed5bf430df2a6bd97d360565d20dcb3bc9f096e49047c6c6",
-    "crates/op-ai-skills/skills/synapse-design/review.md": "75353657e71282157fda2cdd39897e2f78b24c2b4d3c3840c184ce726b351f2a",
     "packages/dsh-node-runtime/selection-visual-evidence.mjs": "25f99b077d23174e6390fe61378ae02a384d737548739b8177cab6c0103a7f2d",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "scripts/stage-dsh-runtime.mjs": "618b9e95a98b05fde03b6893eeb3d9b7f8a6e51b1548611ce054f9b99816b802",
+    "scripts/stage-dsh-runtime.mjs": "7508462e7bd6dff5c7958d86816d2c1078151313e0c1d408dde946714e54af55",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
     "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973"
   },
-  "reason": "Removed the Cobalt Workspace, HTML review and recipe sections whose code moved to Synapse Studio; engine-owned style, variable-library and prototype facts are unchanged.",
-  "evidence": "ARCHITECTURE.md; COMMANDS.md; scripts/check-no-internal-content.mjs; scripts/design-contract.mjs"
+  "reason": "Removed the gate, model-text, skill and guidance-section prose; get_design_prompt now serves only engine reference sections and the contract version is 2.0.0.",
+  "evidence": "crates/op-mcp/src/design_prompt.rs; scripts/design-contract.mjs; ARCHITECTURE.md"
 }
 ```

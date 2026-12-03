@@ -80,11 +80,11 @@ embedding host override > 临时 MCP override > 设备偏好。
 
 ## OP 设计指导与宿主接入
 
-[synapse-design](crates/op-ai-skills/skills/synapse-design/SKILL.md) 是 OP
-设计流程的内置来源：先读取对话和当前文档，再从资产风格目录决定是否询问用户；
-设计结束通过真实截图和结构检查发现问题、修复并复测。分阶段资料通过
-`get_design_prompt` 的 `op-design-*` 节点读取。`get_design_agent_prompt` 返回版本化
-核心指导，并可按阶段（`plan`、`build`、`review`、`revise`、`deliver`）只返回当前阶段的指导；managed Node host 可按选择的稳定 style id 读取完整原始 DESIGN 并组装。
+Guidance is owned by Synapse Studio; not part of this runtime.
+`get_design_prompt` 仅提供引擎参考分区（`all`、`schema`、`layout`、`roles`、`text`、`style`、`icons`、
+`examples`、`elements`、`elements-cookbook`、`design-md`、`cjk`、`variables`、`design-tools`、`codegen-*`），
+未知分区返回 InvalidArgument；运行时在 `design-contract.json` 中发布契约版本 2.0.0。`style` 分区只返回当前文档的 design.md 规范，
+未加载时返回说明行。
 
 `plan_design_style` 使用同一个资产目录提供候选、推荐 id 和 revision；
 `plan_design_canvas` 只创建不含预置配色的中性画布计划。
@@ -94,9 +94,7 @@ embedding host override > 临时 MCP override > 设备偏好。
 [系统设备外框与根节点识别](packages/dsh-node-runtime/device-frame.mjs)、
 [代码上下文过滤与回退](packages/dsh-node-runtime/design-code-context.mjs)、
 [受管守护进程/MCP 客户端协议辅助](packages/dsh-node-runtime/managed-mcp-client.mjs)——均归属
-`packages/dsh-node-runtime` 并随运行时打包发布。设计流程门禁与面向模型的文本: Owned by Synapse Studio; not part of this runtime.
-运行时构建将核心 skill 复制到 wasm 构建产物；发布 staging 校验源码一致并写入哈希清单。
-
+`packages/dsh-node-runtime` 并随运行时打包发布。
 运行时只含通用引擎：HTML POC 技能、Cobalt 工作区脚手架、原型预览与评审辅助、Talkdesk 参考资料不属于本仓库，由 Synapse Studio 持有。发布 staging 额外写入 `design-contract.json`（契约版本、引擎工具及其 schema 哈希、辅助模块导出、协议版本、引擎文档哈希、内置变量库 id）与 `engine-docs/*.md`，二者与其余文件一同进入哈希清单，供使用方在注册前校验。[check-no-internal-content](scripts/check-no-internal-content.mjs) 在 CI 中拒绝已移出的路径和内部 registry、包作用域、仓库引用进入源码或发布产物。
 
 ## 变量集合与内置库

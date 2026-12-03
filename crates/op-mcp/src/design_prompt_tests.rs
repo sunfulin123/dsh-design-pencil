@@ -63,7 +63,10 @@ fn guidance_sections_are_not_served_and_unknown_sections_are_rejected() {
     };
     assert!(out.get("version").is_none());
     for id in ["layout", "design-tools", "variables"] {
-        assert!(out["availableSections"].contains(&format!("\"{id}\"")), "{id}");
+        assert!(
+            out["availableSections"].contains(&format!("\"{id}\"")),
+            "{id}"
+        );
     }
     for id in [
         "op-design",
@@ -75,7 +78,10 @@ fn guidance_sections_are_not_served_and_unknown_sections_are_rejected() {
         "copywriting",
         "overflow",
     ] {
-        assert!(!out["availableSections"].contains(&format!("\"{id}\"")), "{id}");
+        assert!(
+            !out["availableSections"].contains(&format!("\"{id}\"")),
+            "{id}"
+        );
         let args = BTreeMap::from([("section".into(), id.into())]);
         assert!(
             matches!(
