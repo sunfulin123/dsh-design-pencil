@@ -31,7 +31,7 @@ use op_mcp::{
     document_info_snapshot, duplicate_page_snapshot, duplicate_selected_snapshot,
     export_design_md_snapshot, find_empty_space_snapshot, find_node_by_name_snapshot,
     get_active_theme_snapshot, get_canvas_bounds_snapshot, get_component_snapshot,
-    get_design_agent_prompt_snapshot, get_design_md_snapshot, get_design_prompt_snapshot,
+    get_design_md_snapshot, get_design_prompt_snapshot,
     get_editor_state_snapshot, get_guidelines_snapshot, get_history_depth_snapshot,
     get_node_children_snapshot, get_node_parent_snapshot, get_node_snapshot,
     get_selection_set_snapshot, get_style_guide_snapshot, get_style_guide_tags_snapshot,

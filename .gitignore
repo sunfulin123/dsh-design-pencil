@@ -37,8 +37,6 @@ docs/
 # The bare `docs/` pattern above also shadows this test-fixture dir, which
 # MUST be tracked (the CI diagnostics-golden drift guard reads it).
 !crates/op-design-lint/tests/fixtures/docs/
-!crates/op-ai-skills/skills/synapse-design-html/templates/docs/
-!crates/op-ai-skills/skills/synapse-design-html/templates/docs/**
 
 # Keep the Chrome Web Store policy alongside the extension source. The bare
 # `docs/` rule above also matches nested extension documentation directories.
@@ -49,7 +47,6 @@ packages/op-chrome-extension/docs/*
 # Build outputs
 out/
 dist/
-/packages/dsh-node-runtime/skills/synapse-design-html/**
 apps/cli/src/commands/skill-bundle.json
 dist-ssr/
 electron-dist/
@@ -93,8 +90,6 @@ packages/.toolchain/
 /.synapse/op-design/evaluations/
 
 # Preserve the read-only WFM documentation snapshot used for migration provenance.
-!packages/talkdesk-cobalt/vendor/wfm-ui-components/docs/
-!packages/talkdesk-cobalt/vendor/wfm-ui-components/docs/**
 
 # Astro development metadata
 .astro/

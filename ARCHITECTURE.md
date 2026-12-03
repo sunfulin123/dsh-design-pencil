@@ -80,11 +80,11 @@ embedding host override > 临时 MCP override > 设备偏好。
 
 ## OP 设计指导与宿主接入
 
-[synapse-design](crates/op-ai-skills/skills/synapse-design/SKILL.md) 是 OP
-设计流程的内置来源：先读取对话和当前文档，再从资产风格目录决定是否询问用户；
-设计结束通过真实截图和结构检查发现问题、修复并复测。分阶段资料通过
-`get_design_prompt` 的 `op-design-*` 节点读取。`get_design_agent_prompt` 返回版本化
-核心指导，并可按阶段（`plan`、`build`、`review`、`revise`、`deliver`）只返回当前阶段的指导；managed Node host 可按选择的稳定 style id 读取完整原始 DESIGN 并组装。
+Guidance is owned by Synapse Studio; not part of this runtime.
+`get_design_prompt` 仅提供引擎参考分区（`all`、`schema`、`layout`、`roles`、`text`、`style`、`icons`、
+`examples`、`elements`、`elements-cookbook`、`design-md`、`cjk`、`variables`、`design-tools`、`codegen-*`），
+未知分区返回 InvalidArgument；运行时在 `design-contract.json` 中发布契约版本 2.0.0。`style` 分区只返回当前文档的 design.md 规范，
+未加载时返回说明行。
 
 `plan_design_style` 使用同一个资产目录提供候选、推荐 id 和 revision；
 `plan_design_canvas` 只创建不含预置配色的中性画布计划。
@@ -93,24 +93,9 @@ embedding host override > 临时 MCP override > 设备偏好。
 [RGBA PNG 编解码](packages/dsh-node-runtime/png-rgba-codec.mjs)、
 [系统设备外框与根节点识别](packages/dsh-node-runtime/device-frame.mjs)、
 [代码上下文过滤与回退](packages/dsh-node-runtime/design-code-context.mjs)、
-[发现漏斗与结构化问答选项门禁](packages/dsh-node-runtime/design-discovery-gate.mjs)、
-[草稿画布契约](packages/dsh-node-runtime/draft-canvas-contract.mjs)、
-[分页质量与 lint 门禁](packages/dsh-node-runtime/draft-quality-gate.mjs)、
-[发布评审回执门禁](packages/dsh-node-runtime/draft-review-gate.mjs)、
-[POC 证据台账校验](packages/dsh-node-runtime/poc-evidence-validator.mjs) 以及
 [受管守护进程/MCP 客户端协议辅助](packages/dsh-node-runtime/managed-mcp-client.mjs)——均归属
-`packages/dsh-node-runtime` 并随运行时打包发布；`ss-dsh-design` 仅负责 DSH 会话、沙箱文件权限、
-用户选择 UI、HTTP 授权和注入，设计指导与领域门禁不在插件中重复实现。面向模型的工具说明、
-各步骤指令、路由策略拦截文案与可读取的指导分区清单由
-[design-workflow-text](packages/dsh-node-runtime/design-workflow-text.mjs) 和
-[design-tool-text](packages/dsh-node-runtime/design-tool-text.mjs) 定义，插件只读取。
-运行时构建将核心 skill 复制到 wasm 构建产物；发布 staging 校验源码一致并写入哈希清单。
-
-普通 HTML POC 的尺寸/状态预览源码归属独立的 [html-prototype-review](packages/html-prototype-review/README.md) 模块，通过复制导出到核心 HTML Skill 的 [review helper](crates/op-ai-skills/skills/synapse-design-html/references/html-review.md) 提供：生成的外层工具栏调整独立业务 iframe 的真实视口，以业务页适配器和 URL 状态选择切换内容；没有 Cobalt/React 依赖或 Feature flags。截图和 DOM 检查仍直接进入业务页，完整来源指纹包含预览外层与适配资源。此能力沿用静态 POC 交接，不新增 SS Host/Client 或 MCP 协议。
-
-Cobalt Workspace HTML 原型通过同一 Skill 资源中的 `cobalt-project.mjs` 创建 React 18/Vite 项目；工具从版本和 SHA-256 固定的官方 `ai-docs` shell 快照复制源码，仅对项目副本应用自有 Atlas 外壳展示、几何计算、多应用路由和顶部状态控件适配。`talkdesk-prototype.json` 注册 Dock 应用和业务页面，组件与设计规范读取 HTML Skill 内的 `cobalt-reference/content/` 本地资料库，`talkdesk-cobalt` 风格内置设计契约，不在用户会话下载文档。脚手架工具仅复制源码；AI 通过可用 shell/process 工具安装依赖并启动本任务的 Vite 服务，不以 Preview 配置为前置条件，编译产物 `delivery/index.html` 沿用现有静态 POC 交接。其他风格和直接 canvas 路线保持原有边界。
-
-HTML POC 日常可见页面操作优先使用宿主提供的 Browser Use；其原图模式保留独立 PNG 文件，显示附件不作为原始像素证据。无头浏览器执行与 DOM 检查保留共用 runner，作为缺少能力和正式冻结证据时的 fallback。`review-poc.mjs dev` 读取已启动的本地服务，只写独立开发报告；`final` 可构建一次静态 delivery，在同一次浏览器会话完成交互、截图与 DOM 检查，交给 verifier 校验冻结来源和截图哈希后复用。正式账本与截图保留历史，开发或中断记录不具备交接资格。显式 frame 路径只允许同源 iframe，输入通过 Chromium 原生鼠标和键盘派发；裁剪证据不能代替要求的完整视口。完整产物参与指纹，编译依赖及哈希匹配的受保护外壳不作为业务源码 lint。
+`packages/dsh-node-runtime` 并随运行时打包发布。
+运行时只含通用引擎：HTML POC 技能、Cobalt 工作区脚手架、原型预览与评审辅助、Talkdesk 参考资料不属于本仓库，由 Synapse Studio 持有。发布 staging 额外写入 `design-contract.json`（契约版本、引擎工具及其 schema 哈希、辅助模块导出、协议版本、引擎文档哈希、内置变量库 id）与 `engine-docs/*.md`，二者与其余文件一同进入哈希清单，供使用方在注册前校验。[check-no-internal-content](scripts/check-no-internal-content.mjs) 在 CI 中拒绝已移出的路径和内部 registry、包作用域、仓库引用进入源码或发布产物。
 
 ## 变量集合与内置库
 
@@ -198,4 +183,4 @@ CI 排除 base 中已闭合的 Task-ID，按最近完成的新 v2 记录核对�
 
 ## Design authoring modules
 
-[Talkdesk Cobalt](packages/talkdesk-cobalt/README.md) owns pinned shell snapshots, local reference content, general-purpose Cobalt Extensions component code, authored MDX, executable examples and recipes. Its exporter preserves the HTML Skill resource paths; the generic Skill keeps discovery and evidence review. Astro builds a static site from the same sources and renders React 18 examples in isolated iframes. Runtime content revisions are SHA-256 based; installed SS resources remain bundled snapshots. Node.js is required when Cargo generates the [style catalogue](packages/design-data/README.md).
+[design-data](packages/design-data/README.md) owns the built-in style catalogue, including the engine-owned `talkdesk-cobalt` style contract. The HTML POC skill, Cobalt Workspace scaffolding, prototype review helpers and Cobalt reference content live in Synapse Studio, not in this repository. Node.js is required when Cargo generates the style catalogue.

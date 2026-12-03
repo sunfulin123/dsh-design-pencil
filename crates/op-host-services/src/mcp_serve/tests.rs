@@ -96,7 +96,6 @@ fn tools_list_response_includes_all_registered_tools() {
         "get_style_guide_tags",
         "get_style_guide",
         "get_guidelines",
-        "get_design_agent_prompt",
         "get_design_quality",
         "spawn_agents",
         "ToolSearch",
@@ -484,11 +483,6 @@ fn read_nodes_accepts_structured_ids_over_mcp() {
 fn full_design_context_tools_dispatch_as_read_only_nested_json() {
     let mut state = op_editor_core::EditorState::new();
     let calls = [
-        (
-            "get_design_agent_prompt",
-            r#"{"userMessage":"Design an analytics dashboard","verifyProtocol":"layout"}"#,
-            &["prompt", "verifyProtocol", "Product-Design Depth"][..],
-        ),
         (
             "list_ui_kits",
             r#"{"kitId":"openpencil-starter","limit":2}"#,

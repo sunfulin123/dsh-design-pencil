@@ -23,29 +23,6 @@ import {
   resolveLiveCodeContextTargets,
 } from './design-code-context.mjs';
 import {
-  canvasContractDiagnostics,
-  healRootWrapperScript,
-  unresolvedImageNodes,
-} from './draft-canvas-contract.mjs';
-import {
-  assertNoExternalArguments,
-  blockingQualityValue,
-  publicBatchReceipt,
-  readPaginatedDraftLint,
-  readPaginatedDraftQuality,
-} from './draft-quality-gate.mjs';
-import {
-  buildDraftChecklist,
-  validateFinishReview,
-} from './draft-review-gate.mjs';
-import {
-  extractPngDimensions,
-  groupPocScreens,
-  parseAndValidateEvidenceLedgerJson,
-  parsePocScreenshotInputs,
-  verifyPlannedScreensCovered,
-} from './poc-evidence-validator.mjs';
-import {
   allowedRuntimeTool,
   documentNeedsInitialStyle,
   editorAiTargetOf,
@@ -63,7 +40,6 @@ test('png-rgba-codec and selection-visual-evidence render exact CanvasKit glyphs
   const cropped = cropRgbaImage(decoded, { x: 1, y: 1, width: 2, height: 2 });
   assert.equal(cropped.width, 2);
   assert.equal(cropped.height, 2);
-  assert.deepEqual(extractPngDimensions(encoded), { width: 4, height: 4 });
 
   const doc = {
     version: '1.0.0',
@@ -129,133 +105,6 @@ test('device-frame and design-code-context decorate single roots and filter deco
         toolName: 'synapse_design_code_context',
       }),
     /device-frame decoration/,
-  );
-});
-
-test('draft contract, quality pagination, review receipt, and POC ledger validators enforce gates cleanly', async () => {
-  const healed = healRootWrapperScript('const root = I(null, { type: "frame", width: 1440 });\nI(root, { type: "text" });', 'seeded-root');
-  assert.equal(healed, 'const root = "seeded-root";\nI(root, { type: "text" });');
-  assert.equal(unresolvedImageNodes(JSON.stringify({ type: 'image', id: 'img-1', imagePrompt: 'hero' })).count, 1);
-
-  const canvas = { platform: 'web', width: 1440, seedHeight: 900, finalHeight: 'fit_content', fixedViewport: false, rootCount: 1, rootType: 'frame' };
-  const okDoc = JSON.stringify({ children: [{ type: 'frame', id: 'r1', width: 1440, height: 'fit_content', children: [{ type: 'text', id: 't1' }] }] });
-  assert.deepEqual(canvasContractDiagnostics(okDoc, canvas, { requireFinalHeight: true }), []);
-  assert.throws(() => assertNoExternalArguments({ filePath: '/etc/passwd' }), /not allowed/);
-  assert.equal(publicBatchReceipt({ applied: true, results: [{ binding: 'a', nodeId: 'r1' }] }, okDoc).results[0].nodeId, 'r1');
-
-  const filtered = blockingQualityValue(
-    { structureIssues: [{ nodeId: 'n1', reason: 'same fill' }] },
-    [{ nodeId: 'n1', reason: 'same fill', severity: 'warning', category: 'invisible-container' }],
-  );
-  assert.equal(filtered.structureIssues.length, 0);
-
-  const lintPages = await readPaginatedDraftLint(
-    async (_tool, args) =>
-      args.cursor
-        ? { version: 1, value: { count: 2, issues: [{ id: '2', severity: 'error' }], nextCursor: null } }
-        : { version: 1, value: { count: 2, issues: [{ id: '1', severity: 'info' }], nextCursor: 'c1' } },
-    { version: 1, quality: {} },
-  );
-  assert.equal(lintPages.issues.length, 2);
-
-  const qualityPages = await readPaginatedDraftQuality(
-    async (_tool, args) =>
-      args.touchTargetOffset
-        ? { version: 1, value: { navIssues: [{ nodeId: 'b2' }], touchTargetsNextOffset: null } }
-        : { version: 1, value: { navIssues: [{ nodeId: 'b1' }], touchTargetsNextOffset: 50, counts: { componentReuseCandidates: 1 } } },
-    1,
-  );
-  assert.equal(qualityPages.value.navIssues.length, 2);
-  assert.equal(qualityPages.reuseCandidateCount, 1);
-
-  assert.equal(buildDraftChecklist([{ name: 'Home' }]).plannedScreens.length, 1);
-  const reviewCheck = validateFinishReview({
-    draftId: 'd1',
-    review: {},
-    pending: { processPath: '/tmp/a.op', plannedScreens: [{ name: 'Home' }], visualReviewStatus: 'unavailable' },
-    checkpoint: { version: 1 },
-    validation: { reuseCandidateCount: 0 },
-    finalizedSnapshot: { documentJson: okDoc },
-    userTurnCount: 1,
-  });
-  assert.equal(reviewCheck.ok, false);
-  assert.equal(reviewCheck.response.stage, 'needs_generation');
-
-  const shots = parsePocScreenshotInputs([{ path: 'shot.png', screen: 'Home', viewport: { width: 1440, height: 900 } }]);
-  assert.equal(shots[0].viewport, 1440);
-  assert.equal(groupPocScreens([{ path: '/a/shot.png', screen: 'Home' }])[0].name, 'Home');
-
-  const validLedger = parseAndValidateEvidenceLedgerJson(
-    Buffer.from(
-      JSON.stringify({
-        targetViewports: ['1440px'],
-        renderedEvidence: [{ viewport: '1440px', status: 'captured', artifact: 'shot.png', sha256: 'a'.repeat(64) }],
-        sourceFiles: [{ path: 'index.html', sha256: 'b'.repeat(64) }],
-        accessibility: { status: 'pass', evidence: 'ok' },
-        responsive: { status: 'pass', evidence: 'ok' },
-        visualReview: { status: 'pass', evidence: 'ok' },
-        actions: [],
-        contentStates: Object.fromEntries(
-          ['loading', 'empty', 'error', 'partial', 'success', 'permission'].map((s) => [
-            s,
-            { status: 'not-applicable', reason: 'fixture' },
-          ]),
-        ),
-      }),
-    ),
-  );
-  assert.equal(validLedger.requiredRenders.length, 1);
-  assert.equal(validLedger.sourceEntries.length, 1);
-  assert.deepEqual(validLedger.unverified, []);
-  assert.deepEqual(validLedger.actions, []);
-  const ledgerWith = (extra) => Buffer.from(JSON.stringify({
-    targetViewports: ['1440px'],
-    renderedEvidence: [{ viewport: '1440px', status: 'captured', artifact: 'shot.png', sha256: 'a'.repeat(64) }],
-    sourceFiles: [{ path: 'index.html', sha256: 'b'.repeat(64) }],
-    accessibility: { status: 'pass', evidence: 'ok' },
-    responsive: { status: 'pass', evidence: 'ok' },
-    visualReview: { status: 'pass', evidence: 'ok' },
-    actions: [],
-    contentStates: Object.fromEntries(
-      ['loading', 'empty', 'error', 'partial', 'success', 'permission'].map((s) => [s, { status: 'not-applicable', reason: 'fixture' }]),
-    ),
-    ...extra,
-  }));
-  const honestLedger = parseAndValidateEvidenceLedgerJson(ledgerWith({
-    accessibility: { status: 'unverified', uncovered: 'Only tab order was exercised.' },
-    actions: [{ screen: 'Home', label: 'Export', kind: 'not-implemented' }],
-  }));
-  assert.deepEqual(honestLedger.unverified, [{ check: 'accessibility', uncovered: 'Only tab order was exercised.' }]);
-  assert.deepEqual(honestLedger.actions, [{ label: 'Export', kind: 'not-implemented', screen: 'Home' }]);
-  assert.throws(() => parseAndValidateEvidenceLedgerJson(ledgerWith({ accessibility: { status: 'unverified' } })), /accessibility requires/);
-  assert.throws(() => parseAndValidateEvidenceLedgerJson(ledgerWith({ actions: undefined })), /actions must list/);
-  assert.throws(
-    () => parseAndValidateEvidenceLedgerJson(ledgerWith({ actions: [{ label: 'Export', kind: 'verifiable' }] })),
-    /requires evidence of the result observed/,
-  );
-
-  // Degraded browser capture: renderedEvidence with status="unverified" + uncovered is accepted and surfaced in unverified.
-  const degradedLedger = parseAndValidateEvidenceLedgerJson(
-    ledgerWith({
-      renderedEvidence: [{ viewport: '1440px', status: 'unverified', uncovered: 'Chromium timed out after retry' }],
-      visualReview: { status: 'unverified', uncovered: 'No fresh screenshot due to Chromium timeout' },
-    }),
-  );
-  assert.deepEqual(degradedLedger.requiredRenders, []);
-  assert.ok(
-    degradedLedger.unverified.some(
-      (item) => item.check === 'renderedEvidence.1440px' && /Chromium timed out/.test(item.uncovered),
-    ),
-  );
-  assert.throws(
-    () => parseAndValidateEvidenceLedgerJson(ledgerWith({ renderedEvidence: [{ viewport: '1440px', status: 'unverified' }] })),
-    /renderedEvidence/,
-  );
-  assert.deepEqual(parsePocScreenshotInputs([]), []);
-  assert.doesNotThrow(() => verifyPlannedScreensCovered([], [{ name: 'Home' }]));
-  assert.throws(
-    () => verifyPlannedScreensCovered([{ screen: 'Home' }], [{ name: 'Home' }, { name: 'Settings' }]),
-    /Settings/,
   );
 });
 
