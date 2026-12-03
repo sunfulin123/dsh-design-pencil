@@ -20,7 +20,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
     'figma-rest-client.mjs', 'figma-images.mjs', 'figma-import-jobs.mjs', 'font-fetcher.mjs', 'font-inventory.mjs', 'headless-renderer.mjs',
     'figma-fidelity.mjs', 'png-diff.mjs', 'asset-directory.mjs', 'asset-store.mjs', 'host-http.mjs',
     'png-fixture.test-helper.mjs',
-    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm', 'wasm/design-skill.md',
+    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm',
     'web-bundle/index.html', 'web-bundle/op_host_web.js',
     'web-bundle/op_host_web_bg.wasm', 'web-bundle/snippets/bridge.js',
     'web-bundle/canvaskit/canvaskit.js', 'web-bundle/canvaskit/canvaskit.wasm',
@@ -50,9 +50,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
     await writeFile(join(path, 'dist/index.d.mts'), '')
   }
   await writeFile(join(root, 'LICENSE'), 'fixture license')
-  const skillSource = join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md')
-  await mkdir(dirname(skillSource), { recursive: true })
-  await writeFile(skillSource, 'wasm/design-skill.md')
   const destination = join(root, 'output')
   const manifest = await stageRuntime({ root, destination, revision: '1'.repeat(40) })
   assert.equal(manifest.runtime, 'node-wasm')
@@ -61,7 +58,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.equal(manifest.node, '>=24')
   assert.equal(manifest.openPencilVersion, '0.8.5-synapse.22')
   assert.ok(manifest.files['wasm/op_dsh_engine_bg.wasm'])
-  assert.ok(manifest.files['wasm/design-skill.md'])
+  assert.equal(manifest.files['wasm/design-skill.md'], undefined, 'the runtime ships no skill; SS owns the guidance')
   assert.ok(manifest.files['color-sampler.mjs'])
   assert.ok(manifest.files['screenshot-renderer.mjs'])
   assert.ok(manifest.files['draft-recovery.mjs'])
@@ -86,9 +83,6 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   }
   const persisted = JSON.parse(await readFile(join(destination, 'openpencil-runtime.json')))
   assert.deepEqual(persisted, manifest)
-  await writeFile(join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md'), 'stale')
-  await assert.rejects(stageRuntime({ root, destination, revision: '1'.repeat(40) }), /Design skill differs/)
-  assert.deepEqual(JSON.parse(await readFile(join(destination, 'openpencil-runtime.json'))), manifest)
 })
 test('the staged real runtime starts a managed host with every imported module', async context => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-node-staged-'))

@@ -4,7 +4,6 @@ use op_editor_core::EditorState;
 use op_mcp::McpTool;
 use serde_json::{json, Value};
 
-mod ai_prompt_catalog;
 #[path = "html_import_catalog.rs"]
 pub(crate) mod html_import_catalog;
 mod quality_catalog;
@@ -15,7 +14,7 @@ macro_rules! tools {
         pub fn build_tool(name: &str, $state: &EditorState) -> Option<Box<dyn McpTool>> {
             match name {
                 $($name => Some(Box::new($factory)),)*
-                _ => ai_prompt_catalog::build_tool(name).or_else(|| build_text_tool(name, $state)),
+                _ => build_text_tool(name, $state),
             }
         }
 
@@ -28,7 +27,7 @@ macro_rules! tools {
                     "required": $required, "additionalProperties": false,
                 },
             })),*];
-            list.extend(extra_schemas().into_iter().chain(crate::asset_catalog::schemas()).chain(crate::library_tools::schemas()).chain(ai_prompt_catalog::schemas()));
+            list.extend(extra_schemas().into_iter().chain(crate::asset_catalog::schemas()).chain(crate::library_tools::schemas()));
             html_import_catalog::patch_import_html(&mut list);
             list
         }

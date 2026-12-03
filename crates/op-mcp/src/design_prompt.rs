@@ -7,14 +7,6 @@ use op_editor_core::{DesignMdSpec, EditorState};
 use super::{McpTool, ToolErrorCode, ToolOutcome};
 
 const PROMPT_SECTIONS: &[&str] = &[
-    "op-design",
-    "op-design-build",
-    "op-design-direction",
-    "op-design-composition",
-    "op-design-review",
-    "op-design-judgement",
-    "op-design-craft",
-    "op-design-feedback",
     "all",
     "schema",
     "layout",
@@ -23,15 +15,9 @@ const PROMPT_SECTIONS: &[&str] = &[
     "style",
     "icons",
     "examples",
-    "guidelines",
-    "quality",
-    "mobile",
-    "planning",
     "elements",
     "elements-cookbook",
     "design-md",
-    "copywriting",
-    "overflow",
     "cjk",
     "variables",
     "design-tools",
@@ -59,32 +45,6 @@ TOOL SELECTION - match the user's intent:
 
 When the user asks to read or inspect existing content, use read tools first.
 Each node must follow the PenNode schema and stay under the root frame."#;
-
-const PLANNING_GUIDE: &str = r#"DESIGN PLANNING:
-- Classify by purpose: marketing/informational pages use desktop 1200px wide scrollable roots; single-task screens use mobile 375x812; dashboards/admin workspaces use desktop layouts.
-- Create a skeleton first, fill each section with content, then refine.
-- Keep forms together with their primary action. Split only when one section would be too large.
-- Default to light neutral styling unless the request explicitly asks for dark, cyber, neon, terminal, noir, night, or similar themes.
-- Responsive / multi-device requests: design one screen per breakpoint with upsert_screen (keys such as page-large, page-medium, page-small) and share the same components, styles and variables across them.
-  - Large >=1280 (e.g. 1440 wide): persistent left navigation/sidebar and right detail panel beside the main content.
-  - Medium 768-1279 (e.g. 1024 wide): keep only one side panel expanded at a time; the other collapses to an icon rail or toggle.
-  - Small <768 (e.g. 390 wide): content-first single column; secondary panels become bottom sheets and navigation moves to a tab bar or menu."#;
-
-const AESTHETIC_QUALITY_GUIDE: &str = r#"AESTHETIC QUALITY BAR:
-- Avoid crowded output. Prefer fewer, stronger modules with visible negative space over filling every pixel.
-- Mobile screens should use one App Content wrapper for the main body. The wrapper owns horizontal padding (16-20px) and vertical gap (20-24px); inner sections should not each add competing gutters.
-- Mobile top rhythm: keep the header/title group and first primary module close. On 375-430px screens, the gap from a greeting/title/header cluster to search, primary action, chart, or first card should usually be 20-32px. Do not leave a blank hero-sized band above the first useful control unless the request explicitly asks for an editorial hero.
-- Keep one primary job per screen. Above the fold, show the title/context, the primary action or search, and at most 2-3 supporting modules.
-- Use a clear type rhythm: one display/title size, one section heading size, one body/caption size. Avoid many near-identical bold text sizes.
-- Reuse one card radius, one card padding, and one shadow treatment within a screen.
-- Use at most two saturated colors. Let hierarchy come from spacing, contrast, and content scale, not decoration.
-- Product card favorite/heart controls must stay fully inside its card or image with an 8-12px inset. Treat favorite/heart as a functional icon-button, not a floating badge; never use negative x/y, straddle the card edge, or let it overlap the section heading row.
-- The same inset rule applies to every badge, counter and corner control: keep a clear inset from the container edge and never touch or straddle it.
-- Use three levels of space: between groups, within a group, and inside a component. Sibling groups share one heading indent and one heading-to-content distance. Express spacing with grouping, gap and padding; do not insert empty spacer nodes to push content apart.
-- Confirm that planned content is present and visible before judging spacing. A gap left by blank text or an instance override that did not apply is missing content, not whitespace.
-- Mobile tab bars are part of the page flow; do not add fake bottom spacers or overlays.
-- Pick a distinct visual concept for each new design and build around one signature moment. Do not repeat the same predictable mobile stack of search + categories + orange promo + two cards unless the prompt specifically calls for that pattern.
-- Use the user's domain to vary composition, imagery, palette, rhythm, and interaction affordances; polish should feel intentional rather than template-derived."#;
 
 const RUST_ELEMENT_TOOL_GUIDE: &str = r##"RUST MCP ELEMENT TOOL COMPATIBILITY:
 - This Rust MCP server does not expose the TS `add_*_v1` element-tool family unless those exact tools appear in tools/list. Do not call `add_*` tools just because older prompt text or examples mention them.
@@ -176,12 +136,10 @@ impl McpTool for GetDesignPrompt {
 
     fn call(&self, args: &BTreeMap<String, String>) -> ToolOutcome {
         let section = args.get("section").map(String::as_str).unwrap_or("all");
-        if section.starts_with("op-design")
-            && op_ai_skills::synapse_op_design::resource(section).is_none()
-        {
+        if !PROMPT_SECTIONS.contains(&section) {
             return ToolOutcome::Err(
                 ToolErrorCode::InvalidArgument,
-                "Unknown OP design resource".into(),
+                "Unknown design prompt section".into(),
             );
         }
         let available = match serde_json::to_string(PROMPT_SECTIONS) {
@@ -195,12 +153,6 @@ impl McpTool for GetDesignPrompt {
         };
         let mut out = BTreeMap::new();
         out.insert("section".into(), section.into());
-        if section.starts_with("op-design") {
-            out.insert(
-                "version".into(),
-                op_ai_skills::synapse_op_design::VERSION.into(),
-            );
-        }
         out.insert("availableSections".into(), available);
         out.insert(
             "designPrompt".into(),
@@ -239,31 +191,18 @@ fn build_design_prompt(section: Option<&str>, design_md_policy: Option<&str>) ->
 }
 
 fn section_content(section: &str) -> Option<String> {
-    if let Some(content) = op_ai_skills::synapse_op_design::resource(section) {
-        return Some(content.to_string());
-    }
     match section {
         "all" => Some(build_full_prompt()),
         "schema" => Some(skill_content("schema")),
         "layout" => Some(skill_content("layout")),
         "roles" => Some(skill_content("role-definitions")),
         "text" => Some(skill_content("text-rules")),
-        "style" => Some(skill_content("style-defaults")),
+        "style" => Some(DEFAULT_DESIGN_MD.into()),
         "icons" => Some(skill_content("icon-catalog")),
         "examples" => Some(skill_content("examples")),
-        "guidelines" => Some(format!(
-            "{}\n\n{}",
-            skill_content("design-principles"),
-            skill_content("product-principles")
-        )),
-        "quality" => Some(AESTHETIC_QUALITY_GUIDE.into()),
-        "mobile" => Some(skill_content("mobile-app")),
-        "planning" => Some(PLANNING_GUIDE.into()),
         "elements" => Some(element_tool_guide().into()),
         "elements-cookbook" => Some(element_tool_guide().into()),
         "design-md" => Some(DEFAULT_DESIGN_MD.into()),
-        "copywriting" => Some(skill_content("copywriting")),
-        "overflow" => Some(skill_content("overflow")),
         "cjk" => Some(skill_content("cjk-typography")),
         "variables" => Some(skill_content("variables")),
         "design-tools" => Some(DESIGN_TOOL_GUIDE.into()),
@@ -286,15 +225,10 @@ fn build_full_prompt() -> String {
     [
         INTRO,
         &skill_content("schema"),
-        &skill_content("style-defaults"),
         &skill_content("examples"),
-        PLANNING_GUIDE,
-        AESTHETIC_QUALITY_GUIDE,
-        &skill_content("mobile-app"),
         &skill_content("role-definitions"),
         &skill_content("layout"),
         &skill_content("text-rules"),
-        &skill_content("design-principles"),
         &skill_content("variables"),
         element_tool_guide(),
         DESIGN_TOOL_GUIDE,

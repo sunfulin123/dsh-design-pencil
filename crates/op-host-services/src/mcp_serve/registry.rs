@@ -48,10 +48,6 @@ pub(super) fn rebuild_registry(
     register_tool!("load_theme_preset", load_theme_preset_snapshot());
     register_tool!("list_theme_presets", list_theme_presets_snapshot());
     register_tool!("get_design_md", get_design_md_snapshot(doc));
-    register_tool!(
-        "get_design_agent_prompt",
-        get_design_agent_prompt_snapshot()
-    );
     register_tool!("set_design_md", set_design_md_snapshot(doc));
     register_tool!("export_design_md", export_design_md_snapshot(doc));
     register_tool!("get_style_guide_tags", get_style_guide_tags_snapshot());

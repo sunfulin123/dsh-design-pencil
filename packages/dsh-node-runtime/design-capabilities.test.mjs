@@ -4,12 +4,12 @@ import { designCapabilities } from './design-tool-capabilities.mjs';
 import { planDesignCanvas } from './design-canvas-plan.mjs';
 
 test('capabilities expose actual schemas and default unknown operations to sensitive', () => {
-  const schemas = ['get_design_capabilities', 'get_design_agent_prompt', 'plan_design_style', 'set_text_style', 'set_selection', 'import_design_md', 'future_tool']
+  const schemas = ['get_design_capabilities', 'plan_design_style', 'set_text_style', 'set_selection', 'import_design_md', 'future_tool']
     .map((name) => ({ name, description: name, inputSchema: { type: 'object' } }));
   const result = designCapabilities(schemas);
   assert.equal(result.version, 1);
   assert.deepEqual(result.tools.map((item) => item.access), [
-    'document-read', 'document-read', 'document-read', 'document-write', 'session', 'sensitive', 'sensitive',
+    'document-read', 'document-read', 'document-write', 'session', 'sensitive', 'sensitive',
   ]);
   assert.deepEqual(result.tools[0].inputSchema, { type: 'object' });
 });

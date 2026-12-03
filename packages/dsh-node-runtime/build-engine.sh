@@ -7,4 +7,3 @@ target_dir="${CARGO_TARGET_DIR:-$root/target}"
 cargo build --locked -p op-dsh-engine --target wasm32-unknown-unknown --release
 wasm-bindgen --target nodejs --out-dir packages/dsh-node-runtime/wasm \
   "$target_dir/wasm32-unknown-unknown/release/op_dsh_engine.wasm"
-cp crates/op-ai-skills/skills/synapse-design/SKILL.md packages/dsh-node-runtime/wasm/design-skill.md

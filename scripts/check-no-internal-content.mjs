@@ -3,14 +3,14 @@
  * Rejects Talkdesk-internal content in tracked files.
  *
  * The public engine must not carry the Cobalt documentation export, the HTML skill, the review library,
- * prototype generation, or the Workspace shell template: those belong to the private Synapse Studio
- * repository. Two rules apply to every tracked file outside an allowlist:
+ * prototype generation, the Workspace shell template, the design skill and its guidance sections, or the
+ * design gates and model-text modules: those belong to the private Synapse Studio repository. Two rules apply
+ * to every tracked file outside an allowlist:
  *   1. path rules: a tracked path that names removed content;
  *   2. content rules: a marker only internal material contains (a private registry, a private npm scope).
  *
  * The allowlist lists class B content that stays public until its own task moves it: the Talkdesk Cobalt
- * variable library and design style, the parent `synapse-design` skill (and its `op-design-*` sections), and
- * development notes, which record history.
+ * variable library and design style, and development notes, which record history.
  *
  *   node scripts/check-no-internal-content.mjs        check the tracked files of this checkout
  *   node scripts/check-no-internal-content.mjs --dir <path>   check a directory, for example a staged runtime
@@ -24,6 +24,12 @@ const PATH_RULES = [
   { id: 'cobalt-export', pattern: /(?:^|\/)packages\/talkdesk-cobalt(?:\/|$)/u, why: 'the Cobalt documentation export' },
   { id: 'html-review', pattern: /(?:^|\/)packages\/html-prototype-review(?:\/|$)/u, why: 'the HTML review library' },
   { id: 'html-skill', pattern: /(?:^|\/)skills\/synapse-design-html(?:\/|$)/u, why: 'the HTML design skill' },
+  { id: 'design-skill', pattern: /(?:^|\/)skills\/synapse-design(?:\/|$)|(?:^|\/)wasm\/design-skill\.md$/u, why: 'the design skill and its guidance sections' },
+  {
+    id: 'gates-and-text',
+    pattern: /(?:^|\/)(?:draft-review-gate|draft-review-checks|draft-quality-gate|draft-canvas-contract|design-discovery-gate|poc-evidence-validator|design-workflow-text|design-tool-text|design-stage-text)\.mjs$/u,
+    why: 'a design gate or model-text module',
+  },
   { id: 'prototype-generation', pattern: /(?:^|\/)prototype-(?:authoring|process|standalone)\.mjs$/u, why: 'prototype generation' },
   { id: 'workspace-shell', pattern: /(?:^|\/)workspace-(?:template|card|capture|view|board-cli)(?:\.mjs|\/|$)/u, why: 'the Workspace shell template' },
 ]
@@ -38,7 +44,6 @@ const CONTENT_RULES = [
 export const ALLOWLIST = [
   { prefix: 'crates/op-editor-core/libraries/talkdesk-cobalt/', why: 'class B: the Cobalt variable library (task R5 moves it)' },
   { prefix: 'packages/design-data/styles/talkdesk-cobalt/', why: 'class B: the Talkdesk Cobalt design style (task R5 moves it)' },
-  { prefix: 'crates/op-ai-skills/skills/synapse-design/', why: 'the parent skill and the op-design-* sections (task R4 removes them)' },
   { prefix: 'docs/notes/', why: 'development notes record history' },
   { prefix: 'scripts/check-no-internal-content', why: 'this check names the patterns it rejects' },
 ]

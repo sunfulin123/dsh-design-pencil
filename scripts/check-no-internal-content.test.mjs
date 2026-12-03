@@ -21,6 +21,10 @@ test('every removed class A path is rejected by name', () => {
     'packages/dsh-node-runtime/workspace-template/default.op',
     'packages/dsh-node-runtime/workspace-capture.mjs',
     'dist/runtime/skills/synapse-design-html/scripts/capture-poc.mjs',
+    'crates/op-ai-skills/skills/synapse-design/SKILL.md',
+    'packages/dsh-node-runtime/wasm/design-skill.md',
+    'packages/dsh-node-runtime/draft-review-gate.mjs',
+    'packages/dsh-node-runtime/design-tool-text.mjs',
   ]) assert.equal(inspectFile(path, none).length, 1, path)
 })
 

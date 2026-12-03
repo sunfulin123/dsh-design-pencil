@@ -56,36 +56,35 @@ fn get_design_prompt_defaults_to_all_and_lists_sections() {
 }
 
 #[test]
-fn op_skill_reference_is_addressable_and_unknown_resource_is_rejected() {
+fn guidance_sections_are_not_served_and_unknown_sections_are_rejected() {
     let state = op_editor_core::EditorState::new();
-    let args = BTreeMap::from([("section".into(), "op-design-review".into())]);
-    let ToolOutcome::Ok(out) = get_design_prompt_snapshot(&state).call(&args) else {
-        panic!("expected OP guidance");
+    let ToolOutcome::Ok(out) = get_design_prompt_snapshot(&state).call(&BTreeMap::new()) else {
+        panic!("expected the default prompt");
     };
-    assert!(out["designPrompt"].contains("real rendered screenshot"));
-    assert_eq!(out["version"], op_ai_skills::synapse_op_design::VERSION);
-    assert!(out["availableSections"].contains("\"op-design-build\""));
-    assert!(out["availableSections"].contains("\"op-design-judgement\""));
-
-    for (section, needle) in [
-        ("op-design-build", "textGrowth"),
-        ("op-design-judgement", "Non-Negotiable Quality Floor"),
-        ("op-design-craft", "fontResolution"),
-        ("op-design-feedback", "Find the cause"),
-    ] {
-        let args = BTreeMap::from([("section".into(), section.into())]);
-        let ToolOutcome::Ok(out) = get_design_prompt_snapshot(&state).call(&args) else {
-            panic!("expected {section} guidance");
-        };
-        assert!(out["designPrompt"].contains(needle), "{section}");
-        assert_eq!(out["version"], op_ai_skills::synapse_op_design::VERSION);
+    assert!(out.get("version").is_none());
+    for id in ["layout", "design-tools", "variables"] {
+        assert!(out["availableSections"].contains(&format!("\"{id}\"")), "{id}");
     }
-
-    let args = BTreeMap::from([("section".into(), "op-design-missing".into())]);
-    assert!(matches!(
-        get_design_prompt_snapshot(&state).call(&args),
-        ToolOutcome::Err(ToolErrorCode::InvalidArgument, _)
-    ));
+    for id in [
+        "op-design",
+        "op-design-review",
+        "planning",
+        "quality",
+        "mobile",
+        "guidelines",
+        "copywriting",
+        "overflow",
+    ] {
+        assert!(!out["availableSections"].contains(&format!("\"{id}\"")), "{id}");
+        let args = BTreeMap::from([("section".into(), id.into())]);
+        assert!(
+            matches!(
+                get_design_prompt_snapshot(&state).call(&args),
+                ToolOutcome::Err(ToolErrorCode::InvalidArgument, _)
+            ),
+            "{id}"
+        );
+    }
 }
 
 #[test]
@@ -98,27 +97,6 @@ fn get_design_prompt_full_uses_rust_mcp_element_compatibility_note() {
             assert!(prompt.contains("RUST MCP ELEMENT TOOL COMPATIBILITY"));
             assert!(prompt.contains("operations"));
             assert!(!prompt.contains("add_section_header_v1"));
-        }
-        other => panic!("expected prompt ok, got {other:?}"),
-    }
-}
-
-#[test]
-fn get_design_prompt_full_includes_mobile_quality_guardrails() {
-    let state = op_editor_core::EditorState::new();
-
-    match get_design_prompt_snapshot(&state).call(&BTreeMap::new()) {
-        ToolOutcome::Ok(out) => {
-            let prompt = out.get("designPrompt").expect("prompt");
-            assert!(prompt.contains("AESTHETIC QUALITY BAR"));
-            assert!(prompt.contains("MOBILE APP"));
-            assert!(prompt.contains("App Content wrapper"));
-            assert!(prompt.contains("Avoid crowded output"));
-            assert!(prompt.contains("Mobile top rhythm"));
-            assert!(prompt.contains("favorite/heart"));
-            assert!(prompt.contains("must stay fully inside its card"));
-            assert!(prompt.contains("signature moment"));
-            assert!(prompt.contains("Do not repeat the same predictable mobile stack"));
         }
         other => panic!("expected prompt ok, got {other:?}"),
     }
@@ -179,7 +157,7 @@ fn get_design_prompt_without_script_engine_builds_trees_with_operation_inserts()
 }
 
 #[test]
-fn design_prompt_teaches_visual_verification_examples_and_breakpoints() {
+fn design_prompt_teaches_visual_verification_and_executed_examples() {
     let state = op_editor_core::EditorState::new();
     match get_design_prompt_snapshot(&state).call(&BTreeMap::new()) {
         ToolOutcome::Ok(out) => {
@@ -192,10 +170,6 @@ fn design_prompt_teaches_visual_verification_examples_and_breakpoints() {
                 r#""kind":"switch""#,
                 "innerRadius",
                 "fillRule",
-                ">=1280",
-                "768-1279",
-                "<768",
-                "bottom sheets",
             ] {
                 assert!(prompt.contains(needle), "missing {needle}");
             }

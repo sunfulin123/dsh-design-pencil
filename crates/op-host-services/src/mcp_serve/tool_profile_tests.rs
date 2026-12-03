@@ -150,7 +150,6 @@ fn managed_profile_keeps_design_tools_without_internal_model_execution() {
         "batch_design",
         "get_screenshot",
         "save_document",
-        "get_design_agent_prompt",
     ] {
         assert!(profile.lists(tool), "{tool}");
         assert_eq!(profile.refuse(tool), None, "{tool}");
@@ -165,7 +164,6 @@ fn a_read_only_credential_may_read_but_not_write() {
         "list_pages",
         "snapshot_layout",
         "lint_document",
-        "get_design_agent_prompt",
         "get_design_quality",
         "list_ui_kits",
     ] {

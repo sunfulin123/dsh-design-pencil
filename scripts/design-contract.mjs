@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 /** Semver of the manifest's meaning. A removed or incompatible capability raises the major version. */
-export const CONTRACT_VERSION = '1.0.0'
+export const CONTRACT_VERSION = '2.0.0'
 
 /** Modules a consumer may load from the runtime directory; the manifest lists each one's exports. */
 export const HELPER_MODULES = [
