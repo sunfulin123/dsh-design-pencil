@@ -168,18 +168,12 @@ fn every_cobalt_token_the_ai_is_taught_exists_in_the_library() {
             .to_string()
     };
     let design_prompt = prompt("get_design_prompt", json!({}), "designPrompt");
-    let agent_prompt = prompt(
-        "get_design_agent_prompt",
-        json!({"userMessage":"Design an agent settings page"}),
-        "prompt",
-    );
     let mut taught = Vec::new();
     for text in [
         guide.content.clone(),
         skill("style-defaults"),
         cobalt_lines(skill("variables")),
         cobalt_lines(design_prompt),
-        cobalt_lines(agent_prompt),
     ] {
         let mut rest = text.as_str();
         while let Some(at) = rest.find("$--") {

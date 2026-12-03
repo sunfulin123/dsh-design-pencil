@@ -30,9 +30,6 @@ async function stageScriptDependencies(runtime, destination, dependencies) {
 export async function stageRuntime({ root, destination, revision, designContract = false }) {
   const runtime = join(root, 'packages/dsh-node-runtime')
   const metadata = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8'))
-  const skillSource = await readFile(join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md'))
-  const builtSkill = await readFile(join(runtime, 'wasm/design-skill.md'))
-  if (!skillSource.equals(builtSkill)) throw new Error('Design skill differs from the built runtime; rebuild the engine')
   await rm(destination, { recursive: true, force: true })
   await mkdir(destination, { recursive: true })
   // Every runtime module, so an import added to the host cannot be left out
@@ -42,7 +39,7 @@ export async function stageRuntime({ root, destination, revision, designContract
   )
   for (const path of [
     'package.json', ...modules,
-    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm', 'wasm/design-skill.md',
+    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm',
     'web-bundle/index.html', 'web-bundle/op_host_web.js',
     'web-bundle/op_host_web_bg.wasm', 'web-bundle/canvaskit',
     'web-bundle/assets/fonts', 'web-bundle/assets/iconify-catalog-core.json',

@@ -15,7 +15,7 @@ const READ = new Set([
   'list_slots', 'get_text_style', 'list_theme_presets', 'get_theme_preset',
   'export_theme_preset', 'list_libraries', 'list_library_variables', 'get_library_updates',
   'get_prototype', 'simulate_prototype', 'get_screenshot', 'get_design_quality',
-  'sample_color', 'get_design_prompt', 'get_design_agent_prompt', 'get_editor_theme',
+  'sample_color', 'get_design_prompt', 'get_editor_theme',
   'get_ui_scale', 'get_figma_import_status', 'list_figma_import_jobs', 'plan_design_style',
   'plan_design_canvas', 'get_design_capabilities',
 ]);

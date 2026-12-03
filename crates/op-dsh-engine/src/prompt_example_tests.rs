@@ -238,9 +238,6 @@ fn prompt_documents_every_executed_example() {
         "bind_variable",
         "evaluate_variable",
         r#""kind":"switch""#,
-        ">=1280",
-        "768-1279",
-        "<768",
         "upsert_screen",
         "get_screenshot",
     ] {
