@@ -223,8 +223,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
 {
   "version": 1,
   "status": "verified",
-  "task_id": "639bce01-b825-4e49-8d7f-9771ab7480b3",
-  "verified_at": "2026-12-04T10:40:43.068044+00:00",
+  "task_id": "86d24c20-df8f-4731-838d-1affbcad8f65",
+  "verified_at": "2026-12-04T13:03:41.994023+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -247,7 +247,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "0cbef472946d0f3ec11c7865fb526c676331a8ea443ec1801bee8110ff4cdf51",
+    "packages/bun.lock": "02cd060d5c048601816c0927f00ed3252ed430739a1005f60c3f14db57809116",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -386,8 +386,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Record native title-bar capture normalization and the editable Workspace template properties.",
-  "evidence": "workspace-template.test.mjs verifies offline and reviewed document equivalence, shortcut ink centers and component fills using CanvasKit."
+  "reason": "The runtime release keeps the Node/WASM archive layout and immutable version and checksum contract. The Workspace feature is documented in the preceding implementation.",
+  "evidence": "Compared the release workflow tag guard, stageRuntime manifest, and package validation assertions with runtime .22."
 }
 ```
 
