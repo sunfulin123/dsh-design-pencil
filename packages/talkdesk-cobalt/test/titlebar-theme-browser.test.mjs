@@ -44,6 +44,7 @@ test('Atlas title bar uses native Cobalt colors, type and state styling in both 
     for (const id of ['workspace-search', 'current-status', 'user-avatar']) {
       const control = page.getByTestId(id);
       assert.equal(await control.evaluate(node => node.tagName), 'BUTTON', `${id} must reuse Atlas Button`);
+      assert.equal(await control.evaluate(node => getComputedStyle(node).borderRadius), '16px');
       const actual = await styleOf(control);
       assert.equal(actual.background, normal.background, `${scheme}: ${id} background`);
       if (id !== 'current-status') assert.deepEqual(actual, normal, `${scheme}: ${id} typography/color`);

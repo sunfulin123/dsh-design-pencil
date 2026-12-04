@@ -66,6 +66,27 @@
 .ws-titlebar__left { padding: 0; }
 .ws-titlebar__search { width: auto; min-width: 0; }
 .ws-titlebar__search--small { width: auto; }
+
+/* Atlas title-bar pills retain the active Cobalt button colors in every interaction state. */
+.ws-titlebar__frame button { border-radius: 16px; }
+.ws-titlebar__frame .ws-search-label {
+  display: inline-block;
+  width: 175px;
+  font: 600 12px/16px Roboto, "Helvetica Neue", Arial, sans-serif;
+  white-space: nowrap;
+}
+.ws-titlebar__frame [data-testid="search-shortcut-wrapper"] [class*="_co-shortcut__key"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 16px;
+  padding-block: 0;
+}
+.ws-titlebar__frame [data-co-name="Tag"] { border-radius: 4px; }
+.ws-titlebar__frame .ws-status-badge { outline: 1px solid white; }
+.ws-titlebar__frame [data-testid="workspace-secondary-toggle"][aria-expanded="true"] {
+  outline: 2px solid var(--primary-7, var(--chrome-focus));
+}
 .ws-titlebar__drag { min-width: 0; }
 .ws-titlebar__user { gap: 8px; }
 .ws-profile { padding: 0; }

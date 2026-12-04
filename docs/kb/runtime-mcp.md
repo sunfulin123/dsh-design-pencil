@@ -213,7 +213,7 @@ The runtime supplies discovery entry, standalone choice and canvas continuation 
 
 The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. On a desktop Workspace the fixed secondary navigation and application share one rounded perimeter. The rim and drawer toggle render above opaque business content. Additional state boards reference the shell and foreground by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
 
-Reviewed drawer links retain their original hit area and appearance. A click can navigate to a business board. Changing only that navigation leaves the visual checks of the reusable shell instances valid. Changes to shell appearance still invalidate those checks.
+Reviewed drawer links retain their original hit area and appearance. A click can navigate to a business board. Changing only that navigation leaves the visual checks of the reusable shell instances valid. Changes to shell appearance still invalidate those checks. The title-bar compiler centers text in native keycaps, counters and avatars and normalizes geometry for older reviewed captures. The business slot can be resized and existing drawer label text can be edited.
 
 Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-review-gate,package}.test.mjs`.
 
@@ -223,8 +223,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
 {
   "version": 1,
   "status": "verified",
-  "task_id": "a820fe64-a20f-476b-9c90-d2a0bbfeca3c",
-  "verified_at": "2026-12-01T01:41:06.816480+00:00",
+  "task_id": "639bce01-b825-4e49-8d7f-9771ab7480b3",
+  "verified_at": "2026-12-04T10:40:43.068044+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -386,8 +386,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Version moves to .22 with the same Node/WASM archive and immutable consumer lock format.",
-  "evidence": "Reviewed the package version, Bun lock, workflow tag validation and release policy test."
+  "reason": "Record native title-bar capture normalization and the editable Workspace template properties.",
+  "evidence": "workspace-template.test.mjs verifies offline and reviewed document equivalence, shortcut ink centers and component fills using CanvasKit."
 }
 ```
 

@@ -62,15 +62,24 @@ test('the local icon source set and OP font ship with the runtime', async () => 
   assert((await readFile(new URL('./web-bundle/assets/fonts/Roboto-Regular.ttf', import.meta.url))).length > 1000);
 });
 
-test('CanvasKit paints the title bar, dock, vectors and business layer in order', {
+for (const mode of ['offline', 'batch']) test(`CanvasKit paints the ${mode} title bar, dock, vectors and business layer in order`, {
   skip: process.env.DSH_E2E_CHROME !== '1' && 'set DSH_E2E_CHROME=1 with a built web-bundle',
 }, async t => {
   const { startNodeHost } = await import('./node-host.mjs');
   const { decodePng } = await import('./png-diff.mjs');
   const { fileURLToPath } = await import('node:url');
-  const doc = defaultWorkspaceDocument();
-  const root = doc.children[0], [,slot] = root.children;
-  slot.children = [{ id: 'business-marker', type: 'rectangle', width: slot.width, height: slot.height, fill: '#17eb41' }];
+  const seed = defaultWorkspaceDocument();
+  const [, slot] = seed.children[0].children;
+  slot.children = [{ type: 'rectangle', id: 'business-marker', width: slot.width, height: slot.height, fill: '#17eb41' }];
+  let doc = seed;
+  if (mode === 'batch') {
+    const session = new EngineSession({ version: '1.0', children: [] });
+    t.after(() => session.close());
+    const created = session.callTool('batch_design', { script: workspaceBoardScript(seed), postProcess: true, canvasWidth: 1440 });
+    assert(!created.isError, JSON.stringify(created.content));
+    doc = session.snapshot().document;
+  }
+  const root = doc.children[0];
   const webRoot = fileURLToPath(new URL('./web-bundle/', import.meta.url));
   const host = await startNodeHost({ document: doc, headless: true, webRoot, canvaskitRoot: webRoot + 'canvaskit' });
   t.after(() => host.close());
@@ -82,7 +91,42 @@ test('CanvasKit paints the title bar, dock, vectors and business layer in order'
   assert.equal(result.structuredContent.renderer, 'canvaskit-headless');
   const png = decodePng(Buffer.from(result.content.find(item => item.type === 'image').data, 'base64'));
   const color = (x, y) => png.pixels.readUInt32BE((y * png.width + x) * 4);
-  assert.equal(color(700, 16), 0xf2f0ffff);
+  const lavender = 0xf1edffff, pill = 0xe1dff3ff;
+  assert.equal(color(700, 16), lavender);
+  assert.equal(color(47, 7), lavender, 'search pill has a curved end');
+  assert.equal(color(49, 22), pill);
+  assert.equal(color(324, 22), pill);
+  assert.equal(color(327, 22), lavender);
+  const searchInk = [];
+  for (let y = 10; y < 34; y++) for (let x = 80; x < 262; x++) {
+    const pixel = color(x, y);
+    if (Math.max(pixel >>> 24, (pixel >>> 16) & 255, (pixel >>> 8) & 255) < 130) searchInk.push(y);
+  }
+  assert.deepEqual([Math.min(...searchInk), Math.max(...searchInk)], [17, 27], 'batch layout keeps the search baseline');
+  assert(searchInk.length >= 480 && searchInk.length <= 520, 'reference-weight Roboto label');
+  for (const [left, right] of [[266, 290], [294, 317]]) {
+    assert.equal(color(left + 4, 15), 0xeceef0ff);
+    const ink = [];
+    for (let y = 14; y < 30; y++) for (let x = left; x < right; x++) {
+      if ((color(x, y) >>> 24) < 165) ink.push([x, y]);
+    }
+    assert(ink.length > 12, 'shortcut symbol renders inside the key');
+    const center = d => (Math.min(...ink.map(p => p[d])) + Math.max(...ink.map(p => p[d]))) / 2;
+    assert(Math.abs(center(0) - (left + right - 1) / 2) <= 1);
+    assert(Math.abs(center(1) - 21.5) <= 1);
+  }
+  assert.equal(color(1199, 7), lavender, 'status pill has a curved end');
+  assert.equal(color(1214, 11), 0x007c43ff, 'available status fill');
+  const edge = color(1214, 10);
+  assert((edge >>> 24) <= 6 && Math.abs(((edge >>> 16) & 255) - 124) <= 5
+    && Math.abs(((edge >>> 8) & 255) - 67) <= 5, '24 px marker retains its antialiased green edge');
+  assert.equal(color(1214, 9), 0xffffffff, 'thin white ring outside the status marker');
+  assert.notEqual(color(1341, 19), 0xdc2b1bff, 'translated badge has a partially covered bottom edge');
+  assert.equal(color(18, 9), 0x4d00b7ff, 'product mark has an inset brand-color surface');
+  assert.notEqual(color(18, 8), color(18, 9));
+  assert.equal(color(1342, 5), 0xdc2b1bff, 'notification count background');
+  assert.equal(color(1357, 7), lavender, 'profile uses a round avatar');
+  assert.equal(color(1423, 22), lavender, 'collapsed secondary toggle has a transparent background');
   assert.equal(color(slot.x + 15, slot.y + 15), 0x17eb41ff);
   assert.notEqual(color(24, 580), color(800, 580));
   assert.equal(color(268, 66), 0xffffffff, 'right half of the drawer toggle stays above business content');
@@ -105,4 +149,27 @@ test('reviewed drawer links retain native hit areas and their captured fill', ()
     assert.deepEqual([link.x, link.y, link.width, link.height], [48, 120 + 36 * i, 152, 36]);
     assert.deepEqual(link.fill, fill);
   }
+});
+
+test('baked and reviewed title bars use the same native geometry and editable text', async () => {
+  const layers = JSON.parse(await readFile(new URL('./workspace-template/layers.json', import.meta.url)));
+  const view = { width: 1440, height: 900, content: { x: 261, y: 46, width: 765, height: 842 }, layers };
+  const document = workspaceTemplate(view, false);
+  const baked = defaultWorkspaceDocument();
+  const withoutIds = JSON.parse(JSON.stringify(baked, (key, value) => key === 'id' ? undefined : value));
+  assert.deepEqual(document, withoutIds);
+  const nodes = document.children[0].children.at(-1).children;
+  const search = nodes.find(node => node.name === 'Search apps, actions and more');
+  assert.deepEqual([search.x, search.width, search.cornerRadius], [46, 280, 16]);
+  for (const character of ['⌘', 'K', '8', 'JS']) {
+    const text = nodes.find(node => node.content === character);
+    assert.equal(text.textAlign, 'center');
+    assert.equal(text.textAlignVertical, 'middle');
+    assert.equal(text.textGrowth, 'fixed-width-height');
+  }
+  const dark = workspaceTemplate({ ...view, layers: layers.map(layer => layer.name === 'Workspace'
+    ? { ...layer, fill: '#211736' } : layer) });
+  const shell = dark.children[0].children.at(-1).children;
+  assert.equal(shell.find(node => node.name === 'Workspace').fill[0].color, '#211736');
+  assert.equal(shell.find(node => node.name === 'Search apps, actions and more').fill[0].color, '#001e3c11');
 });

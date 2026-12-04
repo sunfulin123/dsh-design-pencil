@@ -44,7 +44,7 @@ function Search({ small }: { small: boolean }) {
       aria-expanded={false}
       onPress={openSearch}
     >
-      {small ? undefined : "Search apps, actions and more..."}
+      {small ? undefined : <span className="ws-search-label">Search apps, actions and more...</span>}
     </TitleBarButton>
   );
 }

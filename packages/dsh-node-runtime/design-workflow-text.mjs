@@ -47,6 +47,7 @@ export const TOOL_TEXT = {
       path: 'Optional new workspace-relative or absolute .op target. Omit it unless the user explicitly named a file; the plugin creates a concrete collision-resistant filename. An explicit target must not exist and is preserved exactly.',
       brief: "The user's design request.",
       engine: 'Use the design runtime through DSH tools.',
+      copilotExpanded: 'Show or hide the Copilot panel on a Cobalt Workspace. Omit to keep the reviewed state. A direct design starts collapsed.',
       discovery: 'Optional handle returned by synapse_design_discovery after an explicitly requested guided selection.',
     },
   },

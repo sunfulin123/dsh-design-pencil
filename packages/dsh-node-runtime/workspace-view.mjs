@@ -74,5 +74,13 @@ export function readWorkspaceView() {
   const menu = icon && previous && { ...box(icon.getBoundingClientRect()),
     step: last.getBoundingClientRect().top - previous.getBoundingClientRect().top,
     bottom: rail.getBoundingClientRect().bottom - origin.y, color: color(getComputedStyle(icon).maskImage !== 'none' ? getComputedStyle(icon).backgroundColor : getComputedStyle(icon).color) };
-  return { width: origin.width, height: origin.height, content: box(app.getBoundingClientRect()), layers, ...(menu && { menu }) };
+  const aside = win.querySelector('#secondary-canvas');
+  const title = aside?.querySelector('[data-testid="secondary-area-selected-app-title"]');
+  const switcher = aside?.querySelector('[data-testid="dropdown-button"]');
+  const secondaryArea = aside && { width: parseFloat(getComputedStyle(aside).width),
+    resizable: aside.classList.contains('ws-secondary--resizable'), title: title?.textContent.trim(),
+    surface: color(getComputedStyle(aside).backgroundColor), titleColor: title && color(getComputedStyle(title).color),
+    buttonFill: switcher && color(getComputedStyle(switcher).backgroundColor) };
+  return { width: origin.width, height: origin.height, content: box(app.getBoundingClientRect()), layers,
+    ...(menu && { menu }), ...(secondaryArea && { secondaryArea }) };
 }

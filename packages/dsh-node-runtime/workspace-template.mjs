@@ -1,4 +1,6 @@
 // Create editable Workspace boards from native geometry and offline Cobalt vectors.
+import { workspaceHeaderLayers } from './workspace-header.mjs';
+import { workspaceCopilotLayers } from './workspace-copilot.mjs';
 import { workspaceCard } from './workspace-card.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -20,10 +22,12 @@ function nodesFor(layer) {
   const { kind, name, x, y, width, height, color } = layer;
   const box = { x: round(x), y: round(y), width: round(width), height: round(height) };
   if (kind === 'text') return [{ ...box, type: 'text', name: layer.content, content: layer.content, fontFamily: 'Roboto',
-    fontSize: layer.size, fontWeight: layer.weight, ...(layer.lineHeight && { lineHeight: layer.lineHeight }), textGrowth: 'auto', fill: solid(color) }];
+    fontSize: layer.size, fontWeight: layer.weight, ...(layer.lineHeight && { lineHeight: layer.lineHeight }), textGrowth: layer.textAlign ? 'fixed-width-height' : 'auto',
+    ...(layer.textAlign && { textAlign: layer.textAlign, textAlignVertical: 'middle' }),
+    ...(layer.letterSpacing != null && { letterSpacing: layer.letterSpacing }), fill: solid(color) }];
   if (kind === 'rect') return [{ ...box, type: 'rectangle', name, ...(layer.drawerLink && { role: 'cobalt-workspace-menu-link', fill: [] }), cornerRadius: layer.radius,
     ...(layer.fill && { fill: solid(layer.fill) }),
-    ...(layer.border && layer.stroke && { stroke: { thickness: layer.border, align: 'inside', fill: solid(layer.stroke) } }) }];
+    ...(layer.border && layer.stroke && { stroke: { thickness: layer.border, align: layer.strokeAlign ?? 'inside', fill: solid(layer.stroke) } }) }];
   vectors ??= asset('vectors.json');
   if (kind === 'glyph' && Object.hasOwn(vectors.glyphs, layer.glyph)) {
     const node = path(layer.glyph, box, vectors.glyphs[layer.glyph], color, 'nonzero');
@@ -38,29 +42,37 @@ function nodesFor(layer) {
     return [node];
   }
   if (kind === 'asset' && Object.hasOwn(sources, layer.url)) {
-    return vectors.products[sources[layer.url]].map(shape => path(sources[layer.url], box, shape, color || shape.color, shape.fillRule));
+    return vectors.products[sources[layer.url]].map(shape => path(sources[layer.url], box, shape, color || (shape.color === '#5405bd' && layer.brandFill) || shape.color, shape.fillRule));
   }
   throw new Error('Workspace template has an unsupported shell asset');
 }
 
 /** Compile a new reviewed configuration. The resulting master can be used by every board. */
-export function workspaceTemplate(view) {
+export function workspaceTemplate(view, copilotExpanded) {
   const { width, height, content, layers } = view;
   if (![width, height, content?.width, content?.height].every(n => Number.isFinite(n) && n > 0 && n <= 16384)
       || ![content.x, content.y].every(Number.isFinite) || !Array.isArray(layers) || layers.length > 2000) throw new Error('Invalid Workspace viewport');
-  const card = workspaceCard(layers);
-  const controls = [];
-  const children = layers.flatMap(layer => {
+  for (const layer of layers) {
     if (![layer.x, layer.y, layer.width, layer.height].every(Number.isFinite)) throw new Error('Invalid Workspace layer geometry');
+  }
+  const header = workspaceHeaderLayers(layers);
+  const copilot = workspaceCopilotLayers({ ...view, layers: header }, copilotExpanded, nodesFor);
+  const shellLayers = copilot?.layers ?? header;
+  const slotBounds = copilot?.content ?? content;
+  const card = workspaceCard(shellLayers);
+  const controls = [];
+  const children = shellLayers.flatMap(layer => {
     if (card?.toggle.has(layer)) { controls.push(...nodesFor(layer)); return []; }
     if (card && (layer === card.area || layer === card.drawer)) return nodesFor({ ...layer, radius: 0, border: 0 });
     return nodesFor(layer);
   });
   const chrome = { type: 'frame', name: 'Cobalt Workspace shell', role: 'cobalt-workspace-shell', layout: 'none', clipContent: true, reusable: true,
     width, height, children: children.reverse() };
-  const slot = { type: 'frame', name: 'Application content', layout: 'vertical', x: round(content.x), y: round(content.y),
-    width: round(content.width), height: round(content.height), clipContent: true };
-  const rim = card && { type: 'frame', role: 'cobalt-workspace-rim', name: 'Workspace card trim', layout: 'none', width, height, reusable: true, children: [...controls.reverse(), ...card.parts] };
+  const slot = { type: 'frame', name: 'Application content', layout: 'vertical', x: round(slotBounds.x), y: round(slotBounds.y),
+    width: round(slotBounds.width), height: round(slotBounds.height), clipContent: true };
+  // Trim and the visible secondary panel stay in front even when business content is widened.
+  const rim = (card || copilot) && { type: 'frame', role: 'cobalt-workspace-rim', name: 'Workspace card trim', layout: 'none',
+    width, height, reusable: true, children: [...controls.reverse(), ...(card?.parts ?? []), ...(copilot?.groups ?? [])] };
   return { version: '1.0', children: [{ type: 'frame', name: 'Workspace', layout: 'none', width, height, children: rim ? [rim, slot, chrome] : [slot, chrome] }] };
 }
 
@@ -78,7 +90,7 @@ export function workspaceBoardScript(document, { existingRoot, shellId, rimId } 
   if (rim) {
     const { children, id: _id, ...props } = rim;
     lines.push(`const rim=I(viewport,${JSON.stringify(rimId ? {type:'ref', ref:rimId, width:rim.width, height:rim.height} : props)});`);
-    if (!rimId) for (const { id: _nodeId, ...node } of children) lines.push(`I(rim,${JSON.stringify(node)});`);
+    if (!rimId) for (const node of children) lines.push(`I(rim,${JSON.stringify(node, (key, value) => key === 'id' ? undefined : value)});`);
   }
   const { id: _slotId, ...slot } = content;
   lines.push(`const content=I(viewport,${JSON.stringify(slot)});`);
@@ -87,12 +99,23 @@ export function workspaceBoardScript(document, { existingRoot, shellId, rimId } 
   } else {
     const { children, id: _id, ...master } = chrome;
     lines.push(`const shell=I(viewport,${JSON.stringify(master)});`);
-    for (const { id: _nodeId, ...node } of children) lines.push(`I(shell,${JSON.stringify(node)});`);
+    for (const node of children) lines.push(`I(shell,${JSON.stringify(node, (key, value) => key === 'id' ? undefined : value)});`);
   }
   return lines.join('\n');
 }
 
-export function defaultWorkspaceDocument() { return asset('default.op'); }
+export function defaultWorkspaceDocument(copilotExpanded = false) {
+  const doc = asset('default.op');
+  if (copilotExpanded) {
+    const [rim, slot] = doc.children[0].children;
+    const expanded = rim.children.find(node => node.role === 'cobalt-workspace-copilot-expanded');
+    const collapsed = rim.children.find(node => node.role === 'cobalt-workspace-copilot-collapsed');
+    expanded.visible = true;
+    collapsed.visible = false;
+    slot.width -= expanded.children.find(node => node.role === 'cobalt-workspace-copilot-panel').width;
+  }
+  return doc;
+}
 
 /** Add one bundled glyph in the next free dock slot using only template-owned geometry. */
 export function workspaceMenuIconScript(shellId, menu, glyph, count) {

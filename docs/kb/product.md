@@ -180,7 +180,7 @@ Present 与坐标形式的 `simulate_prototype` 共用画板最终布局中的�
 
 维护的八个 recipe 复用原生 TagGroup、Avatar、BadgeContainerWrapper、EmptyWidget 与复制的 ChipGroup；可见控件不使用原生 HTML 仿制。排班网格、ECharts 绘图、通话波纹和带电话头像的回调连接线属于专用组合，AI 指南记录其边界；ChipGroup 的溢出入口使用原生 Button 并支持键盘操作。
 
-The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-node-runtime/workspace-template/README.md) with offline vector icons and an editable business content frame. HTML reviews can record the canonical shell geometry for native canvas construction.
+The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-node-runtime/workspace-template/README.md) with offline vector icons and an editable business content frame. HTML reviews can record the canonical shell geometry for native canvas construction. An author can edit the text of existing secondary menu entries and resize the business content frame. The template fixes the remaining chrome. Direct canvas creation starts with Copilot collapsed. Reviewed workspaces retain the captured panel state unless the author chooses another.
 
 ## Provenance
 
@@ -188,8 +188,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "f12fb0aa-004e-4d04-b1d4-902310aa6e84",
-  "verified_at": "2026-12-01T01:28:37.634074+00:00",
+  "task_id": "639bce01-b825-4e49-8d7f-9771ab7480b3",
+  "verified_at": "2026-12-04T10:40:41.366982+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -284,8 +284,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Cobalt Workspace business authoring now loads interaction, state and accessibility guidance by behavior and keeps detailed references out of unrelated phases.",
-  "evidence": "The stage loading and export suites passed (10 tests); link resolution uses the exported skill layout."
+  "reason": "Record the Workspace template edit boundary and the conditional Copilot state on direct and reviewed boards.",
+  "evidence": "Workspace template and Copilot tests exercise both states and the runtime's model guidance identifies editable secondary text and slot dimensions."
 }
 ```
 
