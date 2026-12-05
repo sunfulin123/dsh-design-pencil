@@ -81,6 +81,7 @@
             {
               "type": "rectangle",
               "name": "Workspace card outline",
+              "locked": true,
               "x": 48,
               "y": 44,
               "width": 1382,

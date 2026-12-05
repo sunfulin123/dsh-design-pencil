@@ -19,6 +19,7 @@ test('offline Workspace is editable and a new state links the original shell', (
     run(workspaceBoardScript(doc));
     const board = session.snapshot().document.children[0];
     const [rim, slot, shell] = board.children[0].children;
+    assert.deepEqual(rim.children.filter(node => node.locked).map(node => node.name), ['Workspace card outline']);
     assert.equal(board.height, master.height);
     assert.equal(slot.x, content.x);
     run(workspaceBoardScript(doc, { shellId: shell.id, rimId: rim.id }));
@@ -158,6 +159,8 @@ test('baked and reviewed title bars use the same native geometry and editable te
   const baked = defaultWorkspaceDocument();
   const withoutIds = JSON.parse(JSON.stringify(baked, (key, value) => key === 'id' ? undefined : value));
   assert.deepEqual(document, withoutIds);
+  const [rim] = document.children[0].children;
+  assert.deepEqual(rim.children.filter(node => node.locked).map(node => node.name), ['Workspace card outline']);
   const nodes = document.children[0].children.at(-1).children;
   const search = nodes.find(node => node.name === 'Search apps, actions and more');
   assert.deepEqual([search.x, search.width, search.cornerRadius], [46, 280, 16]);
