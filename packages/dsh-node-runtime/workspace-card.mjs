@@ -19,7 +19,7 @@ export function workspaceCard(layers) {
     parts.push({type:'path', name:'Workspace card corners', x, y, width, height, d, fillRule:'evenodd', fill:fill(bg)});
   }
   if (border && area.stroke) parts.push({type:'rectangle', name:'Workspace card outline', x, y, width, height,
-    cornerRadius:radius, fill:[], stroke:{align:'inside',thickness:border,fill:fill(area.stroke)}});
+    locked:true, cornerRadius:radius, fill:[], stroke:{align:'inside',thickness:border,fill:fill(area.stroke)}});
   if (joined && area.stroke) parts.push({type:'rectangle', name:'Navigation divider', x:area.x, y:y+border, width:1, height:height-2*border, fill:fill(area.stroke)});
   const toggle = new Set(layers.filter(l => l.drawerToggle));
   // Older review captures have glyph geometry but no element role.
