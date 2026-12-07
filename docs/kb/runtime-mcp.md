@@ -93,7 +93,11 @@ CanvasKit 在选择发生时记录有界历史；宿主可使用提交时间请�
 
 ## Cobalt prototype authoring boundary
 
-Confirmed Cobalt HTML applications prepare a task-owned canonical Workspace before business authoring. The host validates native user intent, task ownership and standalone exceptions, while `prototype-authoring.mjs` owns canonical files, bounded pnpm installation and source inspection. The install action reports the actual redacted pnpm error and keeps the task project available for retry. Its tool description, the HTML Skill and the review guide forbid shell `pnpm`/`npm`/`yarn` installs while the action is available, because a sandboxed shell leaves a `.pnpm-store/` directory that the host refuses. The Cobalt exporter copies `references/cobalt-workspace.md` with its section folder `references/cobalt-workspace/`, clearing both first. Preparation does not mean completed UI. Existing authored pages are retained, local pinned component documentation is the default MCP fallback, and source guard results do not replace build or browser evidence. The source/runtime owner contract is in [the runtime README](../../packages/dsh-node-runtime/README.md).
+A clean checkout can restore missing Cobalt binding state from the approved DESIGN and its existing validated project. Named task reviews write both development and final ledgers and captures to the paired workspace temp folder. Exported HTML and assets stay in the project delivery directory.
+
+The existing POC capture plan accepts layout checks on screenshot steps. Each named region records its user purpose and explicit containment, separation, alignment or gap relationships in the same frame. Development review reports failed and unverified measurements as layout findings, while optical balance and type hierarchy use the existing screenshot.
+
+HTML applications that resolve to Cobalt prepare a task-owned canonical Workspace before business authoring. The host validates native user intent, task ownership and standalone exceptions, while `prototype-authoring.mjs` owns canonical files, bounded pnpm installation and source inspection. The install action reports the actual redacted pnpm error and keeps the task project available for retry. Its tool description, the HTML Skill and the review guide forbid shell `pnpm`/`npm`/`yarn` installs while the action is available, because a sandboxed shell leaves a `.pnpm-store/` directory that the host refuses. The Cobalt exporter copies `references/cobalt-workspace.md` with its section folder `references/cobalt-workspace/`, clearing both first. Preparation does not mean completed UI. Existing authored pages are retained, local pinned component documentation is the default MCP fallback, and source guard results do not replace build or browser evidence. The source/runtime owner contract is in [the runtime README](../../packages/dsh-node-runtime/README.md).
 
 The Cobalt authoring guide requires each business route to consume `usePrototypeScenario()` and render all six toolbar states. The handoff check selects them in the shell, verifies the business content and available actions inside the iframe, and confirms that Reset restores Ready.
 
@@ -179,6 +183,7 @@ UI 与 MCP 共用 [AssetTools](../../packages/dsh-node-runtime/asset-tools.mjs)�
 UI 持久化动作未确认不能提前发布；预设异步读取必须保持顺序、整体发布。
 文档未同步时资产保存/应用明确拒绝，避免保存旧版本或覆盖正在编辑的设计。
 主题预设加载走 Node 设计事务与 draft autosave，再由常规同步拉回浏览器。
+节点拖动预览期间暂停文档推送，松手提交后才同步最终位置。
 嵌入式编辑器遇到同步冲突时将决定权交给宿主，不自动接受远端覆盖本地画布。宿主可请求 `op-bridge/snapshot` 的 `recovery` 用途，读取浏览器当前画布及版本，即使处于冲突状态。回执沿用 `snapshot-result`；读取不推送守护进程、不解除冲突，也不写入源文件。独立浏览器的服务器权威同步仍使用既有恢复逻辑。
 
 The runtime [task path helpers](../../packages/dsh-node-runtime/document-file.mjs) derive new artifact paths from the business name and the task identity. Discovery supplies a model-chosen two-to-four-word English business name when the task first becomes ready. The host persists it for HTML artifacts, review data and default OP output. Low-level path generation accepts up to four lowercase ASCII title segments (32 characters total) or the fallback `design`, followed by twelve hexadecimal digits of the SHA-256 task hash. Prior Unicode names are available for lookup so existing HTML artifacts and their paired temporary review data stay together. `designTaskDirectory` places deliverables in `.synapse/<kind>/artifacts/<folder>`, `designTempDirectory` places temporary review data in `.synapse/<kind>/temp/<folder>`, and `legacyDesignTaskDirectory` names the `.synapse/<kind>/tasks/<folder>` an earlier release used, so a host can continue a task created there. OP publication uses the slug as its basename. Existing-file operations use the saved path. With `--temp`, [`review-poc.mjs`](../../crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs) writes development runs, review plans and history outside the task directory and keeps only the current final run in `<task>/evidence/`, which the source inventory excludes; without it every run stays in `<task>/review/`.
@@ -203,17 +208,23 @@ recipe 审计覆盖全部 TSX 支持文件和 CSS，而不只检查页面入口�
 
 POC 开发检查优先使用 SS Browser Use 打开实际本地 URL、读取 framePath 和新鲜引用并操作可见页面。验收截图显式请求 `quality: "original"`，保留完整视口的原始 PNG 文件和像素尺寸、CSS 视口、字节数及哈希；供模型显示的图片仍可能被附件服务缩小。原图模式不改变页面视口，不能冒充指定宽度检查。fullPage 与显式 viewport/annotated 互斥，仅捕获当前根文档；物理像素上限为 3200 万、最长边 32768px、PNG 20 MiB，超限分屏查看。browser_open 成功回执区分实际 url 和 requestedUrl，不能把地址栏文字当成成功；恢复时检查服务是否仍存活并复用已返回的 surfaceId；严格多视口、DOM 采集或静态证据要求仍由现有 headless fallback 满足。Browser Use 不可用或能力不足时保留旧 runner，已执行或结果不明的业务操作不自动重放。
 
-POC review 的开发和正式模式共用有界 Chromium runner：开发模式使用已启动的本地 URL 并只写独立报告；正式模式校验 DESIGN 与外壳完整性后构建一次，再一次采集交互、完整视口/裁剪截图和 live DOM。`verify-surface --capture` 检查来源、静态入口、PNG 字节/尺寸/哈希及所需完整视口后复用采集，不再次启动浏览器。手动质量判定仍需确认；开发、历史和中断模式不可交接，先前正式账本及图片保存到 history。显式同源 frame 路径支持真实鼠标、键盘、Tab 和焦点断言，跨源 frame 拒绝检查。源码 lint 排除编译 delivery 和哈希匹配的受保护外壳，完整产物指纹仍覆盖它们；可编辑 Extensions 不豁免。
+POC review 的开发和正式模式共用有界 Chromium runner：开发模式使用已启动的本地 URL 并只写独立报告；正式模式校验 DESIGN 与外壳完整性后构建一次，再一次采集交互、完整视口/裁剪截图和 live DOM。`verify-surface --capture` 检查来源、静态入口、PNG 字节/尺寸/哈希及所需完整视口后复用采集，不再次启动浏览器。手动质量判定仍需确认；静态交付只接受正式模式的证据，先前正式账本及图片保存到 history。显式同源 frame 路径支持真实鼠标、键盘、Tab 和焦点断言，跨源 frame 拒绝检查。源码 lint 排除编译 delivery 和哈希匹配的受保护外壳，完整产物指纹仍覆盖它们；可编辑 Extensions 不豁免。
 
 Managed MCP 读取 JSON-RPC 错误与工具结果的结构化字段。已收到的工具拒绝保留错误类型和错误码。未完成的传输以独立错误类型表示。HTML 验证器按声明的 scope 或 DOM 结构选择页面类型。
 
-The runtime supplies discovery entry, standalone choice and canvas continuation text through `design-stage-text.mjs`. The host chooses the stage and supplies the runtime skill version.
+Pencil owns authoring, acceptance and export instructions in its bundled HTML skill and runtime wording modules. Studio presents the live server in the same Preview and records native acceptance and export approval against authored bytes. The final capture intercepts HTTP and HTTPS requests and fails when any resource comes from outside the staged static origin; `data:` and `blob:` URLs remain local.
+
+Source-bound live evidence is scoped to the planned screen and actual viewport. Pencil retains the confirmed Comment observation in the task’s temporary review directory, bound to the source at the time of review. OP reports its ID, scope and summary. A Vite session can also cross a source revision when the changed static resources were observed elsewhere and the session’s recorded inputs are unchanged. Captures without that provenance still require an exact source match. A completed screen with no grid does not satisfy another screen’s grid check. Cobalt captures the distinct visible detail from each verified cell, and Pencil verifies that the corresponding editable OP destination exposes that detail. A new chat can bind the tracked DESIGN and source in the existing task directory, including ordinary HTML at its root. Pencil ignores generated review and delivery files while retaining authored files in Git, and reconstructs the local style receipt during binding. Studio supplies authorized workspace reads and keeps native approval and publishing.
+
+The runtime supplies discovery, standalone and canvas guidance through `design-stage-text.mjs`. A requested clickable prototype uses the HTML route, with a named or existing style before the catalogue default. Restoration reads the nearest working source, the selected Cobalt recipe and local documentation. Review geometry lives with its screenshot and measures the business document rather than the Preview wrapper. The host owns task routing and supplies the runtime skill version. For screenshot-backed Studio Comments, the guidance uses the native batch review after the code check and confirms fresh evidence from the existing Preview before page input.
 
 ## Editable Cobalt Workspace boards
 
 The [Workspace template](../../packages/dsh-node-runtime/workspace-template.mjs) projects reviewed shell geometry into a reusable native frame. A fixed viewport keeps the shell and editable business slot overlaid during native post-processing. The native path loader fits each outline to its node frame. Each vector component needs its own ink bounds and position within the source icon, including font padding and any reviewed glyph rotation. On a desktop Workspace the fixed secondary navigation and application share one rounded perimeter. The rim and drawer toggle render above opaque business content. Additional state boards reference the shell and foreground by ID. The default CLI board, product vectors and icon font ship inside the checksummed runtime. The browser review records shell geometry without traversing the business iframe.
 
 Reviewed drawer links retain their original hit area and appearance. A click can navigate to a business board. Changing only that navigation leaves the visual checks of the reusable shell instances valid. Changes to shell appearance still invalidate those checks. The title-bar compiler centers text in native keycaps, counters and avatars and normalizes geometry for older reviewed captures. The business slot can be resized and existing drawer label text can be edited.
+
+Published canvases use Pencil’s layer locks for manual editing. Workspace shell and trim default to locked on both the master and its state instances, and can be unlocked explicitly. Marquee selection can start inside the business container and excludes locked layers. Dragging from a child of a selected layer keeps the multi-selection. The selection uses one insertion point while preserving sibling order. When free-positioned siblings stay in their clipping container, the drop keeps their shared bounds on each axis where the selection fits. Native save permissions and version resolution stay with the host.
 
 Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-review-gate,package}.test.mjs`.
 
@@ -223,13 +234,13 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
 {
   "version": 1,
   "status": "verified",
-  "task_id": "86d24c20-df8f-4731-838d-1affbcad8f65",
-  "verified_at": "2026-12-04T13:03:41.994023+00:00",
+  "task_id": "16c0418b-27cb-46ff-9ee5-3fc96666267c",
+  "verified_at": "2026-12-07T01:44:41.513023+00:00",
   "sources": {
-    "packages/dsh-node-runtime/prototype-authoring.mjs": "6c2abf55c8d61e81b959cbe090e0209f3bd7da6497c442c573fc4c4eed75ee6c",
+    "packages/dsh-node-runtime/prototype-authoring.mjs": "76d94bdec730cf9fca2ed671243cd459bc61e04d3ddb24920cdf66ff5dd67432",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
     "packages/dsh-node-runtime/prototype-standalone.mjs": "de0e9b8aae0d38c64bab1a05873b10a37cd176a7f280b353fcd521ec396ef2fe",
-    "packages/dsh-node-runtime/prototype-authoring.test.mjs": "192b248a11005da2dfaae17accd8fce07f62b8c65da48a79e1cc840873c6d6da",
+    "packages/dsh-node-runtime/prototype-authoring.test.mjs": "042152e0ed2e821a42949f660cccffae8061f592e850c16847e41bb5d2c3542d",
     "packages/talkdesk-cobalt/tools/inspect-business-source.mjs": "62cbf360cbd4efff14340fa431763218a66ac89d058f97a54ee777eb06d937f4",
     "packages/dsh-node-runtime/headless-renderer.mjs": "60750070ecd164d232417acc47c9d6ef5cbef16e022547aadf762fb59956fd76",
     "packages/dsh-node-runtime/headless-renderer.test.mjs": "a15a19e97cf7afa781615a4869a2d482af8e4caf893422cb86604ac3e7eabeaa",
@@ -247,7 +258,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "02cd060d5c048601816c0927f00ed3252ed430739a1005f60c3f14db57809116",
+    "packages/bun.lock": "f90dadea3e66d33e94968d39e027bc4c67968e588f1c6de49bcb5685fef860d2",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -264,12 +275,12 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "crates/op-host-web/src/live_sync_conflict.rs": "3ac9cb92125e3f7bfa0520060fd61ace2120af3b6bb0196192fe6b4e1224897f",
     "crates/op-host-web/src/canvaskit/refresh_toolbar.rs": "d3cd89630e845ad92d07f14edf69c735442a2c4e826df0135d2604c47ce1f002",
     "crates/op-host-web/src/live_sync_apply.rs": "e030c986ef59fb038f894503d7b4317ae4419c35ffd8c4286ed31af5b974f566",
-    "crates/op-host-web/src/live_sync_glue.rs": "4c0e9e6f39a63cc9eee8a9a0f9d08484004431b9502a78a8415560de3dd8233c",
+    "crates/op-host-web/src/live_sync_glue.rs": "505dff72c965b6f6d990bbb0bb8848d9cb5c070f1de438963493b4e7d4e9f7bf",
     "crates/op-editor-core/src/variables_resolve/evaluation.rs": "63949c106e12b274f5f7a095f30a58e531ca4d520a4dc077dc0708313edd89ac",
     "crates/op-dsh-engine/src/asset_semantics.rs": "e824cc1cae2126e23c8c556a521a01a70a5858d4ce8739df4086ca1dda6ffdae",
     "packages/dsh-node-runtime/ai-design-loop.test.mjs": "036abb2cb44f0734fd800c67a76e06350bc903366ead9cacc1e254b375f96233",
-    "crates/op-ai-skills/src/synapse_op_design.rs": "aa71e21aa11fe61021cf114de84833a9076225ba501d082224edbe02dffc1529",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
+    "crates/op-ai-skills/src/synapse_op_design.rs": "c12add9c656891846f8a328298cfcb5d2577db8febcdb306540cd3a024839571",
+    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "68a03874d7eca4cec87cc63f2b5a2f89fa8efb1addc36569e80ff613916f35ce",
     "crates/op-dsh-engine/src/tool_catalog/ai_prompt_catalog.rs": "001400e5d2ba40d26fbcca1c4f402f5f73378ac807d80fab18b0d7d0456a8d73",
     "crates/op-dsh-engine/src/asset_catalog.rs": "0ccc4df25086e05e929cc9e2f359a95f8eadc611cd4053043bb0f4f8651e365d",
     "crates/op-mcp/src/design_agent_prompt_tool.rs": "2fccbe503a95c1d44a47fab5b37180daee3807930d41095000a7ed4e0fa9dd8b",
@@ -290,6 +301,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "crates/op-host-web/src/widget_host/screenshot.rs": "7f6a4dd70f24900fac96149e837fa93643991e08f85dbc688c534fcd2012550a",
     "crates/op-editor-core/src/web_sync.rs": "1254e5f3362166ae586a41d6b6fccaedc3d1c215e21fc9306a080bf258fd6b37",
+    "crates/op-editor-core/src/host_drag_transitions.rs": "f9dc520d1aeb6ef2f554146e197848a51f419147622ade572c7db4fd25d3ddbc",
+    "crates/op-editor-ui/src/widgets/drag_flow_clip.rs": "f4aca687cf2cd5331abdd9da830a11ba3bd438560800e1d3e61396654e36b427",
     "crates/op-editor-core/src/web_sync_document.rs": "e8ca2070aa8b4249c6ce2e68c7693e9f86ce380b13e2b203ae6c698752da696c",
     "crates/op-host-web/src/live_sync_document.rs": "fc5605742a47aeef1628bcd2b05e376281b9c8f8e72412b4f13216fd0871a25f",
     "crates/op-host-web/src/live_sync_selection.rs": "168e1bded56d037a6f8f4d883b9e9626024cf44aef63c8ff763eea2b7e9ccec6",
@@ -297,17 +310,17 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/script-prelude.mjs": "f93cf95742f25d7bc18fd039404cfd626b146e41b61d7b7b0a21e37126bfa057",
     "crates/op-host-web/src/selection_push_queue.rs": "ba3cfdb9f516b8b72aa6da19a2ddedc098946ca1cc4c736d2fe2ef413bc290ca",
     "crates/op-host-web/src/vscode_bridge/selection_history.rs": "b01c377d4f0190dfed5bf430df2a6bd97d360565d20dcb3bc9f096e49047c6c6",
-    "crates/op-host-web/src/vscode_bridge_snapshot.rs": "255a9ee42bb21a47786d261db9782d5ae04a1566eaa27435022beedbe0d5f9b8",
+    "crates/op-host-web/src/vscode_bridge_snapshot.rs": "b3217055870eadaa42970fd9c6c3025f0f8815a8e9eae6ad4a370133a0958595",
     "crates/op-host-web/src/vscode_bridge.rs": "6c597a1d77b380ec41e974db99c237a18b510797ba748fc932441eb810f6a36c",
-    "crates/op-host-web/src/canvaskit/mount_keyboard.rs": "14733985448414a0eeaa03eecc167cf2b364b658b2c36f15f2c730fcf63b98ad",
+    "crates/op-host-web/src/canvaskit/mount_keyboard.rs": "e94e9a3188fcd37bb151c82476a2f78e124f04f51d98fae4af02d22c0f857db8",
     "crates/op-editor-core/src/bridge_protocol.rs": "5fd7696ddc93d57db1a187faf765617604708d81804d9660a7458286f7278ab9",
     "crates/op-dsh-engine/src/quality_variables.rs": "a609755711312f70becd1602b5ab1af179962eb2b0b69366a45fd889de501209",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/verify-evidence.mjs": "60daae9140979baa10eb3f422fd43f9df30ef9b2b1192f3d745a816cee8ecbfd",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/verify-evidence.mjs": "0f7e31e91611f0a194b2a4d112ffd4aa2528f2ce56593564c6681492852993ab",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/resolve-theme.mjs": "45978c4de0de9de54e12a77ccd1f67df649ed94c48feee68719634423c012206",
     "packages/dsh-node-runtime/html-skill-migration.test.mjs": "a48ee0fff72e86de9662f1fa3080e5e8b9b921a0d9dee88e88591867dcbd7e26",
-    "packages/dsh-node-runtime/html-skill-browser.test.mjs": "215b53b2725e63e8f3757cd49914b2306a0485493b3e14967ccbf6a7ea9f268b",
+    "packages/dsh-node-runtime/html-skill-browser.test.mjs": "dc7c2664381341e90c3dd60afef66e46d80e5cf49d5d8ebd70790dfd3c6d8e83",
     "crates/op-dsh-engine/src/quality_tokens.rs": "7bd6c5cc1830589f880b68ccc3d7b88df6f0a15c328ffb166f92a03a19680756",
-    "packages/dsh-node-runtime/design-tools.test.mjs": "0d94b121da0c600ab01a83d18e74e076fe37e1a3ef795140eec8378f8aa65a3c",
+    "packages/dsh-node-runtime/design-tools.test.mjs": "cb61bbe177572e2f2bd7f72025183a62448cb9802dd437be327b424ab971756f",
     "crates/op-design-lint/src/detectors/sibling_peers.rs": "d02106737287006a49229fb702b2f4301304bf63368bc0bc88dd14e239089253",
     "crates/op-design-lint/src/detectors/siblings.rs": "c7574aebeee045e55f29db8abdab8e33e3d1f69e6d8cb446178b61deab349262",
     "crates/op-design-lint/src/detectors/siblings_tests.rs": "a3b733a883eab7b17414b25043c5d2243a9b96968196a2ee5b0d929d2f131ff3",
@@ -322,7 +335,7 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/dsh-node-runtime/canvaskit-scene-env.mjs": "6d8ce6115d9d6ca0605289f8b672bc39cb4229d9e6d00616a5f128c5294e9131",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
     "packages/dsh-node-runtime/draft-quality-gate.mjs": "0a1bf50c9e769c11802e6a6f345ac69a3ed7ee325e78b9b2616103da3e10ce2a",
-    "packages/dsh-node-runtime/document-file.mjs": "7a065145cf8b752d3a1305bef905ad43529873d08a6f512dd2b13aa586c1eada",
+    "packages/dsh-node-runtime/document-file.mjs": "f5ee6a8dc41ffe61d0c881939e785c4cbfbecde2d62dab6767fa6f706c5ae5f0",
     "packages/dsh-node-runtime/managed-mcp-client.mjs": "0ad601c3f1db060877b115f3afbec0c9d30ec6c0523fea22bc5e2b0666bb7be8",
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "593b5f2dfb9c085a8ebdb88f925efb399a1d73bfe89be0188150d07e3ab9a444",
@@ -334,25 +347,25 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/talkdesk-cobalt/components/extensions/src/basic-table/table-layout-measure.ts": "f068186339c999ee80f4a435fea70a13bb1c9de539e5f43037c4942cc3ae6c8c",
     "packages/talkdesk-cobalt/components/extensions/src/basic-table/basic-table.module.css": "548c6bb1153e4d666fa3d83ae65faae86aee858de3f3c4c68668e146accee983",
     "packages/talkdesk-cobalt/tools/content.mjs": "d7b9c84eb1a57fdeac983af4ae1156ea5062d5c11a1eec133672458ba397aaef",
-    "packages/talkdesk-cobalt/tools/component-index.mjs": "1ee6e21def1544c27d0eb73cff59d71c43f06c9c7a1913206e6b0ffcd164d44b",
+    "packages/talkdesk-cobalt/tools/component-index.mjs": "7426b8335780f7e8e0bfeb83623ddfb90bbbbb84e2f62c44bf3e68d4ff1e91e7",
     "packages/talkdesk-cobalt/tools/cobalt-project.mjs": "0afca37fe5afeb903689c081fccda510eaf4101a452bb00703c1df0277ddd289",
     "packages/talkdesk-cobalt/site/src/layouts/Page.astro": "39dbea09c84b7c947d837072632f8fcee3f3b38dcb1aae05ab3fe09db5064988",
     "packages/talkdesk-cobalt/site/src/scripts/docs-shell.ts": "699079dd1436cb79f32895a5da0b0ad28d4da17add6e762b01b820e7c57917bc",
-    "packages/talkdesk-cobalt/test/export.test.mjs": "c89182916287b6080ec99bc07050a3f9c70abf539ddf461904b9320e4e5e3f5f",
+    "packages/talkdesk-cobalt/test/export.test.mjs": "79a794f5e59e2a6e1510c09e5ad336f7b5e612bca75d1bcca53bf2e3ff7174e9",
     "packages/talkdesk-cobalt/test/site-browser.test.mjs": "76f88c5ef9e1ec166a0f6d08404ecc397ef9e1e2082193d56a3ba63469d7c861",
-    "packages/talkdesk-cobalt/tools/authoring-index.mjs": "2f8914dc7fffa90d2da6188c3a6bfb180d469dd700a5ed04f9e4afc920ec5f6d",
-    "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "e0851b36e8c8b10a1bbe6e1548c4aaeecdac9535e054869262b05eeadde407ee",
+    "packages/talkdesk-cobalt/tools/authoring-index.mjs": "8791bcf5a6ea7430ae4ddd75eb03a0ee46c517f7a79876523405d8801dbc108f",
+    "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "5592e9dabdd03ebbe260e6a2417d271416b4bd78f2fd55ceefa2ecaf0f93f3f3",
     "packages/talkdesk-cobalt/recipes/catalog.json": "0de0b2a9f833412747c5cb2a8ff251878a7fb612e95c22472a0e46d4cb8fc030",
-    "packages/talkdesk-cobalt/recipes/list-page.tsx": "6b20341a78b8371b500d486bd738fe654f3d73727fca488230b7937cea473586",
+    "packages/talkdesk-cobalt/recipes/list-page.tsx": "cf00aa27656fed27a9fce895af0f5c7a3a4627acb8f6b8941e2042813aafb080",
     "packages/talkdesk-cobalt/recipes/list-page-data.ts": "f5c55bdece74fb250ae7d29f120d0b0e5c147ac0f0b54ccd3593c337b2b75343",
-    "packages/talkdesk-cobalt/skill/references/cobalt/INDEX.md": "a415d2098d08adc112dec61eb6a5f7d372b14b25b894627219193c713a79c7c5",
-    "packages/talkdesk-cobalt/tools/cobalt-source-templates.mjs": "5df71ea6d76e40cc59a51ba2baaddab43efcb035342fc9b5e1644212760b513f",
-    "packages/talkdesk-cobalt/recipes/support/list-page-dialogs.tsx": "05fad0774d1ef661b216bf83536cc58217bd8f2beefb782874c54ff877f230a0",
+    "packages/talkdesk-cobalt/skill/references/cobalt/INDEX.md": "f0e950b20961a7a2bc1cd86b0e9e308a607b8388e68d71f40b7cb5b4d9d937eb",
+    "packages/talkdesk-cobalt/tools/cobalt-source-templates.mjs": "51409d35d073114a9f029eb4f720e46d5cd7a07cf5808d065139164b0dfc706a",
+    "packages/talkdesk-cobalt/recipes/support/list-page-dialogs.tsx": "be56e03fb87d62feb05c7ed542ad5bbaf72ef0fb4d11291dd61549e4568bf79c",
     "packages/talkdesk-cobalt/recipes/support/list-user-fields.tsx": "21838a42f97e6582831103d8edcbf57c649b1ca6827c648181b51eb8c79b69b6",
     "packages/talkdesk-cobalt/components/extensions/src/dialog/dialog.tsx": "853ef3df233c1c0144b56ad7b4f778c3bd552b289366e7ddaf693acf9d5731c1",
     "packages/talkdesk-cobalt/components/extensions/src/dropdown/dropdown.tsx": "82538bc740c9e856bdb684f5e7f17832ee6b0d0ff5005b0621ca579157a78bce",
     "packages/talkdesk-cobalt/components/extensions/src/upload-file/upload-file.tsx": "fa941f2220bd5234f6b93fb5cbc49eb9964b8a0700ec83f904b48f2472b53432",
-    "packages/talkdesk-cobalt/test/list-dialogs-browser.test.mjs": "7ca21cf570b0aee36f9242cc04d273364505fd8a85d5091271daada9fb70a8d6",
+    "packages/talkdesk-cobalt/test/list-dialogs-browser.test.mjs": "c1e8292327e326fde955f4936d5423cc15c4bf0209a1bd13462144bb20c7e52e",
     "packages/html-prototype-review/README.md": "a0fb4dae3fd8365ee693cc54c8934825040825f5000ae0a0000bb59354fed548",
     "packages/html-prototype-review/scripts/prepare-html-review.mjs": "09efdc25d3a7f44d74e32b1aab9651f1b21cbeadf5975e67974af6a00a5610ae",
     "packages/html-prototype-review/scripts/html-review/review.js": "14f546e4facb31f548bf526bb80850a860171e45b63f22706ea7a17e6caf9fff",
@@ -375,23 +388,23 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/talkdesk-cobalt/content/components/extensions/timezonedropdown.mdx": "f316d12e54dfe896e2170471734b951902b4ea3188a12ef49e7a4145ca5c0a96",
     "packages/talkdesk-cobalt/recipes/support/filter-button.tsx": "c62bb83168efb253664d55e044479df56daaeeff4db0ff2926f460d0c0e4af42",
     "packages/talkdesk-cobalt/recipes/support/insights-chart.tsx": "26856c854ea12d13609c432a7996cb94e6cde63aa13ab509e46571ac42bc1ff0",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "0fbb8ba3d26562b0352b7c7ee5d48a9e0dc228a3cfcfe3d0403d31b8f259fcd1",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "014a739aef0b4da062ceab3fb065cedc03742b899c5fb2bb985548680850c26f",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-browser-actions.mjs": "1433ae1a1abd96041355621e4a77754008e130c11ff21afc4b12c5536378e66f",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "b1a211b156d570fbfc7826b047fa49be67744ab65cac6bb2adc8de1fb4150f0c",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "53b33c927428dfa251ad8e974443fbc864eb76797170e4b1175ec4da0da3eddf",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "272e947e882f5503e27e12cc7df53b7c4f22d1cb24114a209b548b0544746dc9",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "f29c2dd4d11a880ce2aaa97260d3aa1b9197a943765feb0713dd723fe222f5d7",
-    "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "6888a4d7073d871e052f9b562898adb01db421de908d6e1e3af4e7fee128a8bb",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "0578f29e6ea7f19832eec0d46b11d946e752e7342c0b26d75513f56db415f782",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "fe734af6340be61e23fc9ed862b756f11b08872c214ac8ad9c0a7721c5099d87",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "14147598bf221a37c4f06d3b9e4d4f9ea5dfecdd4b5cec230fc60b09ef358402",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "6378cc9f76d97e0194bd0ca0e13cb304ed12a029d9a7e75e673217153c6988be",
+    "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "cef634ba44dccb1adcde15619178d95d0717107231a5cb4d26f80b770df9e9b5",
     "packages/talkdesk-cobalt/templates/project/app.tsx": "e5371b421e92d3427170b7bed6ffdb9d63a133bdbdbb43cd1e179a49e0b297ac",
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "The runtime release keeps the Node/WASM archive layout and immutable version and checksum contract. The Workspace feature is documented in the preceding implementation.",
-  "evidence": "Compared the release workflow tag guard, stageRuntime manifest, and package validation assertions with runtime .22."
+  "reason": "Record source-bound Comment reuse and defer document pushes while node drag is a preview.",
+  "evidence": "Inspected the live evidence resolver, node drag push guard and release checks."
 }
 ```
 
-Cobalt 运行时资源由 `packages/talkdesk-cobalt/tools/export.mjs` 输出到原 HTML Skill 路径；公开文档和 AI 新界面推荐共用扩展名单，recipe 依赖仍可通过源码索引解析；`cobalt-reference/registry/authoring.json` 索引 Cobalt Extensions 组件、示例与 recipe，`bundle.json` 记录内容 revision 和哈希。Astro 站点只负责展示同一份来源，不参与 MCP 路由。项目脚手架将完整 Cobalt 扩展源码复制到 `src/components/cobalt-extensions/` 并重写 recipe/示例为本地相对导入；不生成扩展 package.json、npm/file 依赖或包名别名，普通设计会话不访问外部文档 checkout。组件 INDEX、目录 README、recipe 说明和 AI-INDEX 由同一作者源生成；cobalt-lookup.mjs 提供有界搜索及按 ID 解析实际 API/源码路径，--read-source 读取完整实现、类型、CSS 和递归本地依赖。copy-source 支持独立页面，不安装依赖或修改已有 package.json。禁止安装 `@openpencil/cobalt-extensions`。recipe 记录默认导出、支持源码、依赖、覆盖状态和接入限制，项目副本保留完整文档与调整后的路径。完整 ListPage 组合扩展 BasicTable、SidePanel 和 marketplace Toolbar，选择提示通过 BasicTable 的 messageComponent 放在列头下方、数据行上方；不提供旧包名、资源路径或项目的兼容适配。
+Cobalt 运行时资源由 `packages/talkdesk-cobalt/tools/export.mjs` 输出到原 HTML Skill 路径；公开文档和 AI 新界面推荐共用扩展名单，recipe 依赖仍可通过源码索引解析；`cobalt-reference/registry/authoring.json` 索引 Cobalt Extensions 组件、示例与 recipe，`bundle.json` 记录内容 revision 和哈希。Astro 站点只负责展示同一份来源，不参与 MCP 路由。项目脚手架将完整 Cobalt 扩展源码复制到 `src/components/cobalt-extensions/` 并重写 recipe/示例为本地相对导入；不生成扩展 package.json、npm/file 依赖或包名别名，普通设计会话不访问外部文档 checkout。组件 INDEX、目录 README、recipe 说明和 AI-INDEX 由同一作者源生成；cobalt-lookup.mjs 提供有界搜索及按 ID 解析实际 API/源码路径；`--paths-only` 只返回 ID、路径和 recipe 组合的 API 入口，避免在读取原文件前重复输出说明。`--packages` 按精确的官方 import 包名批量解析 API 路径，并列出找不到的包。`--read-source` 在源码没有项目本地副本时读取完整实现、类型、CSS 和递归本地依赖。copy-source 支持独立页面，不安装依赖或修改已有 package.json。禁止安装 `@openpencil/cobalt-extensions`。recipe 记录默认导出、支持源码、依赖、覆盖状态和接入限制，项目副本保留完整文档与调整后的路径。完整 ListPage 组合扩展 BasicTable、SidePanel 和 marketplace Toolbar，选择提示通过 BasicTable 的 messageComponent 放在列头下方、数据行上方；不提供旧包名、资源路径或项目的兼容适配。
 
 Workspace 脚手架固定 pnpm 11.7.0，并生成独立的 pnpm-workspace.yaml 以保留 React 18、显示旧 Cobalt peer 警告并允许 esbuild。shell/shell.css 的居中适配只写入项目副本；BasicTable 源码、完整 List page recipe、组件 API、集成说明与 Cobalt 提示词共同约束表格无外框、无圆角和无左右包裹留白。
 

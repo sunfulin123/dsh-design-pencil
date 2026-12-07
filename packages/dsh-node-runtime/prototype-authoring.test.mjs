@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { preparePrototype, inspectPrototype } from './prototype-authoring.mjs';
+import { preparePrototype, inspectPrototype, preparePrototypeStorage } from './prototype-authoring.mjs';
 test('canonical preparation is idempotent without overwriting authored pages or DESIGN', async (t) => {
   const taskRoot = await mkdtemp(join(tmpdir(), 'prototype-authoring-'));
   t.after(() => rm(taskRoot, { recursive: true, force: true }));
@@ -224,4 +224,71 @@ test('business parent symlinks cannot escape the owned project', async (t) => {
   await rename(pages, outside);
   await symlink(outside, pages, 'dir');
   assert.equal((await inspectPrototype(args)).status, 'fail');
+});
+
+test('clean Git checkout restores a prototype binding without changing tracked work', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdir } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'prototype-source-checkout-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const origin = join(root, 'origin'), checkout = join(root, 'checkout');
+  await mkdir(origin);
+  const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
+  git(origin, 'init', '-q');
+  const designRoot = join(origin, '.synapse/html-design');
+  await mkdir(designRoot, { recursive: true });
+  await writeFile(join(designRoot, '.gitignore'), '# Created by Synapse Design. Temporary review data and draft checkpoints; deleted after 72 hours.\ntemp/\n');
+  const relative = '.synapse/html-design/artifacts/users-fixture';
+  const args = { taskRoot: join(origin, relative), styleId: 'talkdesk-cobalt', markdown: '# Approved design\n', screens: ['Users'] };
+  const first = await preparePrototype(args);
+  const page = 'src/apps/prototype/pages/screen-1.tsx';
+  await writeFile(join(first.project, page), 'export default function Page(){return <h1>Saved users</h1>}');
+  const temp = join(origin, '.synapse/html-design/temp/users-fixture');
+  await mkdir(temp, { recursive: true });
+  await writeFile(join(temp, 'checked.png'), 'temporary image');
+  await writeFile(join(temp, 'dev-report.json'), '{}');
+  await writeFile(join(args.taskRoot, 'evidence-report.json'), '{}');
+  await mkdir(join(first.project, 'delivery'));
+  await writeFile(join(first.project, 'delivery/index.html'), '<p>Optional export</p>');
+  git(origin, 'add', '.');
+  const files = git(origin, 'ls-files').split('\n');
+  assert.ok(files.includes(relative + '/DESIGN.md'));
+  assert.ok(files.includes(relative + '/project/' + page));
+  assert.ok(files.every(file => file === relative + '/DESIGN.md' || file.startsWith(relative + '/project/')));
+  assert.ok(!files.some(file => /delivery\/|node_modules\//.test(file)));
+  git(origin, '-c', 'user.name=Prototype Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'prototype source fixture');
+  git(root, 'clone', '-q', origin, checkout);
+  const restored = await preparePrototype({ ...args, taskRoot: join(checkout, relative), screens: [] });
+  assert.equal(restored.status, 'reused');
+  assert.equal(await readFile(join(restored.project, page), 'utf8'), await readFile(join(first.project, page), 'utf8'));
+  assert.equal(JSON.parse(await readFile(join(checkout, relative, 'prototype-authoring.json'), 'utf8')).project,
+    await import('node:fs/promises').then(({ realpath }) => realpath(restored.project)));
+  assert.equal(JSON.parse(await readFile(join(checkout, relative, 'style-context.json'), 'utf8')).contentHash, restored.designHash);
+  assert.equal(git(checkout, 'status', '--short'), '');
+  await writeFile(join(restored.project, page), 'export default function Page(){return <h1>Edited users</h1>}');
+  assert.equal((await preparePrototype({ ...args, taskRoot: join(checkout, relative) })).status, 'reused');
+  assert.match(await readFile(join(restored.project, page), 'utf8'), /Edited users/);
+  assert.equal(git(checkout, 'status', '--porcelain'), 'M ' + relative + '/project/' + page);
+});
+
+test('managed legacy Git rules keep ordinary HTML source and ignore review and delivery', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdir } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'ordinary-prototype-checkout-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  const base = '.synapse/html-design';
+  const task = base + '/artifacts/ordinary';
+  const directory = join(root, task);
+  await mkdir(join(directory, 'delivery'), { recursive: true });
+  await writeFile(join(root, base, '.gitignore'), '# Synapse prototype runtime data\n/.gitignore\n/artifacts/*/*\n!/artifacts/*/DESIGN.md\n');
+  for (const path of ['DESIGN.md', 'index.html', 'app.css', 'delivery/index.html', 'style-context.json', 'evidence-report.json']) {
+    await writeFile(join(directory, path), path);
+  }
+  const storage = { taskRoot: directory, styleId: 'talkdesk-cobalt', designHash: 'fixture' };
+  await preparePrototypeStorage(storage);
+  await preparePrototypeStorage(storage);
+  git('init', '-q');
+  git('add', '.');
+  assert.deepEqual(git('ls-files').split('\n'), ['DESIGN.md', 'app.css', 'index.html'].map(path => task + '/' + path));
 });

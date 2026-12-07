@@ -3,6 +3,7 @@
 #![cfg(test)]
 
 use crate::command::EditorCommand;
+use crate::drag_mutators::DragDropTarget;
 use crate::node_id::NodeId;
 use crate::pen_node_ext::PenNodeExt;
 use crate::test_support::{frame, rect, state_with};
@@ -13,6 +14,34 @@ use serde_json::json;
 
 fn id(s: &str) -> NodeId {
     NodeId::new(s)
+}
+
+#[test]
+fn canvas_drop_rejects_workspace_chrome_and_preserves_empty_component_slots() {
+    let doc = serde_json::from_value(json!({
+        "version": "1.0.0", "children": [
+            {"type": "rectangle", "id": "n1", "width": 20, "height": 10},
+            {"type": "frame", "id": "n2", "role": "cobalt-workspace-shell",
+             "locked": false, "width": 100, "height": 100, "children": []},
+            {"type": "ref", "id": "n3", "ref": "n2", "locked": false, "children": []},
+            {"type": "frame", "id": "n4", "width": 100, "height": 100, "children": []},
+            {"type": "ref", "id": "n5", "ref": "n4", "children": []},
+            {"type": "frame", "id": "n6", "children": [{"type": "rectangle", "id": "n7"}]},
+            {"type": "ref", "id": "n8", "ref": "n6", "children": []}
+        ]
+    }))
+    .expect("document");
+    let mut state = crate::EditorState::from_document(doc);
+    let drop = |parent| DragDropTarget::Container {
+        parent_id: id(parent),
+        parent_abs_x: 0.0,
+        parent_abs_y: 0.0,
+        index: 0,
+    };
+    for parent in ["n2", "n3", "n8"] {
+        assert!(!state.move_node_to_drop_target(&id("n1"), drop(parent), 2.0, 4.0, 20.0, 10.0));
+    }
+    assert!(state.move_node_to_drop_target(&id("n1"), drop("n5"), 2.0, 4.0, 20.0, 10.0));
 }
 
 #[test]

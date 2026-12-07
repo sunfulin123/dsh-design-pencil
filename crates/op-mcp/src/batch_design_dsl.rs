@@ -74,31 +74,31 @@ fn assemble_insert_forest(
 ) -> Result<(NodeId, Vec<PenNode>, usize), InsertDslError> {
     let mut children_by_parent = vec![Vec::<usize>::new(); inserts.len()];
     let mut roots = Vec::<usize>::new();
-    let mut real_parent: Option<NodeId> = None;
+    let mut existing_parent: Option<NodeId> = None;
     for (idx, item) in inserts.iter().enumerate() {
-        match &item.parent {
-            ParentRef::Root => roots.push(idx),
+        let parent_id = match &item.parent {
+            ParentRef::Root => NodeId::NONE,
             ParentRef::Ref(raw) => {
                 if let Some(parent_idx) = binding_to_idx.get(raw).copied() {
                     if parent_idx == idx {
                         return Err(InsertDslError::SelfParent(item.binding.clone()));
                     }
                     children_by_parent[parent_idx].push(idx);
-                } else {
-                    let parent_id = root_or_node_id(raw);
-                    if parent_id.is_real() {
-                        match &real_parent {
-                            Some(existing) if existing != &parent_id => {
-                                return Err(InsertDslError::MultipleExistingParents);
-                            }
-                            None => real_parent = Some(parent_id),
-                            _ => {}
-                        }
-                    }
-                    roots.push(idx);
+                    continue;
                 }
+                root_or_node_id(raw)
             }
+        };
+        // A document-root insert is a distinct destination. Mixed destinations
+        // must run through the program executor instead of sharing one subtree.
+        match &existing_parent {
+            Some(previous) if previous != &parent_id => {
+                return Err(InsertDslError::MultipleExistingParents);
+            }
+            None => existing_parent = Some(parent_id),
+            _ => {}
         }
+        roots.push(idx);
     }
     if roots.is_empty() {
         return Err(InsertDslError::NoRootInsert);
@@ -108,7 +108,11 @@ fn assemble_insert_forest(
     for root in roots {
         nodes.push(build_tree(root, &inserts, &children_by_parent, &mut visit)?);
     }
-    Ok((real_parent.unwrap_or(NodeId::NONE), nodes, inserts.len()))
+    Ok((
+        existing_parent.unwrap_or(NodeId::NONE),
+        nodes,
+        inserts.len(),
+    ))
 }
 
 fn build_tree(

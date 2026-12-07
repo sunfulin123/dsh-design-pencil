@@ -21,6 +21,37 @@ export function assertSnapshot(source, out, expected) {
       "Source inventory or content changed during review; rerun final capture after finishing edits.",
     );
 }
+
+/** Map observed static requests to frozen Vite inputs. An untracked response makes the session revision-bound. */
+export function captureSourceResources(resources, entry, project, files) {
+  if (!project || !resources?.length) return;
+  const byPath = new Set(files.map(file => file.path));
+  const origin = new URL(entry).origin;
+  const result = new Set();
+  let incomplete = false;
+  for (const resource of resources) {
+    const url = URL.parse(resource.url);
+    if (url?.protocol === "data:" || url?.protocol === "blob:") continue;
+    const input = url?.origin === origin && staticResourceInput(url.pathname, resource.type, project, byPath);
+    if (typeof input === "string") result.add(input);
+    else if (input !== undefined) incomplete = true;
+  }
+  return result.size ? { sourceResources: [...result].sort(), ...(incomplete && { sourceResourcesIncomplete: true }) } : undefined;
+}
+
+function staticResourceInput(pathname, type, project, byPath) {
+  let route;
+  try { route = decodeURIComponent(pathname); } catch { return false; }
+  if (route === "/@vite/client" || route === "/@react-refresh" ||
+    route.startsWith("/node_modules/") || route.startsWith("/@id/__x00__vite/") ||
+    (route.startsWith("/@fs/") && route.includes("/node_modules/"))) return;
+  if (route === "/favicon.ico" && type === "Other") return;
+  if (["Fetch", "XHR", "WebSocket", "EventSource"].includes(type)) return false;
+  const file = route.startsWith("/@fs/") ? path.resolve(route.slice(4))
+    : path.resolve(project, "." + (route === "/" ? "/index.html" : route));
+  const publicFile = path.resolve(project, "public", "." + route);
+  return [file, publicFile].find(candidate => byPath.has(candidate)) ?? false;
+}
 export async function preflightReview(source, out) {
   const errors = checkStyleContext(out);
   if (errors.length) throw new Error(errors.map((item) => item.message).join("\n"));
@@ -129,6 +160,7 @@ export function readCaptureEvidence(file, { source, out, viewports, scope }) {
     const inspection = capture.inspections.find(
       (value) =>
         value.session === item.session &&
+        value.step === item.step &&
         value.width === vp.width &&
         value.height === vp.height &&
         value.documents >= 1,
@@ -140,6 +172,7 @@ export function readCaptureEvidence(file, { source, out, viewports, scope }) {
       artifact: path.relative(out, path.resolve(out, item.path)),
       renderer: "Chromium",
       ...(item.workspaceView && { workspaceView: item.workspaceView }),
+      ...(inspection.layout?.length && { layout: inspection.layout }),
       sha256: item.sha256,
       width: item.width,
       height: item.height,

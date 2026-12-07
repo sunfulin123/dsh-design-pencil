@@ -172,6 +172,7 @@ export async function captureAndInspectViewports(targetUrlOrFile, outDir, viewpo
           artifact: vp.file,
           status: exists ? 'captured' : 'missing',
           renderer: 'Chromium',
+          ...(geom.layout && { layout: [{ frame: [], ...geom.layout }] }),
           width: vp.width,
           height: vp.height,
           sha256: exists ? createHash('sha256').update(fs.readFileSync(outFile)).digest('hex') : null,

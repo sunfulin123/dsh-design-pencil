@@ -295,3 +295,123 @@ fn ungroup_selected_rejects_non_group() {
 }
 
 // --- History ---------------------------------------------------------
+
+#[test]
+fn manual_editing_cuts_only_layers_removed_from_the_canvas() {
+    let mut state = state_with(vec![
+        rect("free", "Free", 0.0, 0.0, 20.0, 20.0),
+        rect("locked", "Locked", 30.0, 0.0, 20.0, 20.0),
+    ]);
+    state.active_children_mut()[1].base_mut().locked = Some(true);
+    state.set_single_selection(NodeId::new("free"));
+    state.toggle_selection(NodeId::new("locked"));
+    assert!(state.cut_selected());
+    assert_eq!(root_ids(&state), vec!["locked"]);
+    assert_eq!(state.clipboard.len(), 1);
+    assert_eq!(state.clipboard[0].id_str(), "free");
+}
+
+#[test]
+fn manual_editing_duplicates_and_pastes_links_to_the_copied_board() {
+    let layers: Vec<jian_ops_schema::node::PenNode> = serde_json::from_str(r#"[
+        {"type":"frame","id":"first","name":"First","children":[
+            {"type":"rectangle","id":"button","reactions":[{"trigger":{"type":"ON_CLICK"},"actions":[
+                {"type":"NODE","destinationId":"second","navigation":"NAVIGATE"},
+                {"type":"NODE","destinationId":"external","navigation":"NAVIGATE"}
+            ]}]}
+        ]},
+        {"type":"frame","id":"second","name":"Second"},
+        {"type":"frame","id":"external","name":"External"}
+    ]"#).unwrap();
+    for paste in [false, true] {
+        let mut state = state_with(layers.clone());
+        state.set_single_selection(NodeId::new("first"));
+        state.toggle_selection(NodeId::new("second"));
+        if paste {
+            assert!(state.copy_selected());
+            state.clear_selection();
+            assert_eq!(state.paste_clipboard(&mut 100, 10.0).len(), 2);
+        } else {
+            assert!(state.duplicate_selected(&mut 100, 10.0).is_some());
+        }
+        let copied: Vec<_> = state
+            .selection
+            .set
+            .iter()
+            .map(|id| find_node(state.active_children(), id).unwrap())
+            .collect();
+        let action = &copied[0].children().unwrap()[0]
+            .base()
+            .reactions
+            .as_ref()
+            .unwrap()[0]
+            .actions;
+        assert_eq!(
+            action[0].destination_id.as_deref(),
+            Some(copied[1].id_str())
+        );
+        assert_eq!(action[1].destination_id.as_deref(), Some("external"));
+    }
+}
+
+#[test]
+fn manual_editing_groups_nested_siblings_and_preserves_the_moved_group_origin() {
+    let layers = serde_json::from_str(
+        r#"[{"type":"frame","id":"outer","children":[
+        {"type":"rectangle","id":"left","x":10,"y":20},
+        {"type":"rectangle","id":"right","x":50,"y":20}
+    ]}]"#,
+    )
+    .unwrap();
+    let mut state = state_with(layers);
+    state.set_single_selection(NodeId::new("left"));
+    state.toggle_selection(NodeId::new("right"));
+    let group = state
+        .group_selected(&mut 100)
+        .expect("nested siblings can be grouped");
+    assert_eq!(
+        state.active_children()[0].children().unwrap()[0].id_str(),
+        group.as_str()
+    );
+    assert!(state.translate_selected(25.0, 0.0));
+    assert!(state.ungroup_selected());
+    let children = state.active_children()[0].children().unwrap();
+    assert_eq!(children[0].base().x, Some(35.0));
+    assert_eq!(children[1].base().x, Some(75.0));
+}
+
+#[test]
+fn manual_editing_no_op_reorder_keeps_last_actual_edit_as_next_undo() {
+    let mut state = state_with(vec![rect("a", "A", 100.0, 0.0, 20.0, 20.0)]);
+    state.set_single_selection(NodeId::new("a"));
+    assert!(crate::host_keyboard_transitions::nudge_selection(
+        &mut state, 1.0, 0.0
+    ));
+    assert!(!crate::host_keyboard_transitions::reorder_selection(
+        &mut state,
+        ReorderDirection::Up
+    ));
+    assert!(state.apply(crate::EditorCommand::Undo));
+    assert_eq!(state.active_children()[0].base().x, Some(100.0));
+}
+
+#[test]
+fn manual_editing_locks_workspace_instances_until_explicitly_unlocked() {
+    let layers = serde_json::from_str(
+        r#"[
+        {"type":"frame","id":"master","role":"cobalt-workspace-shell","reusable":true,"children":[
+            {"type":"rectangle","id":"decoration"}
+        ]},
+        {"type":"ref","id":"instance","ref":"master"}
+    ]"#,
+    )
+    .unwrap();
+    let mut state = state_with(layers);
+    let decoration = NodeId::new("decoration");
+    let instance = NodeId::new("instance");
+    assert!(!state.is_editable(&decoration));
+    assert!(!state.is_editable(&instance));
+    assert!(state.toggle_node_locked(&instance));
+    assert!(state.is_editable(&instance));
+    assert!(!state.is_editable(&decoration));
+}

@@ -1,12 +1,14 @@
 //! Gesture-scoped lookup index for pointer-rate canvas drop previews.
 
-use super::drag_flow::DragCommitPlan;
+use super::drag_flow::{plan_drag_commit, DragCommitPlan};
 use crate::layout_scene::{LayoutScene, SceneNode};
 use crate::{Point2D, Rect};
 use jian_ops_schema::node::PenNode;
-use op_editor_core::drag_mutators::{auto_layout_direction, DragDropTarget, FlexDirection};
+use op_editor_core::drag_mutators::{
+    auto_layout_direction, parent_of, DragDropTarget, FlexDirection,
+};
 use op_editor_core::editor_ui_state::{CanvasDropIndicator, CanvasOverlayLine, CanvasOverlayRect};
-use op_editor_core::{EditorState, NodeId, PenNodeExt};
+use op_editor_core::{walkers, EditorState, NodeId, PenNodeExt};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +32,7 @@ struct IndexedContainer {
     bounds: Rect,
     flex: Option<FlexDirection>,
     flex_children: Vec<Rect>,
+    targetable: bool,
     children: Vec<IndexedContainer>,
 }
 
@@ -46,6 +49,7 @@ struct ContainerDropCandidate {
 pub struct CanvasDropIndex {
     key: CanvasDropIndexKey,
     current_parent: Option<NodeId>,
+    workspace_parent_bounds: Option<Rect>,
     current_index: usize,
     current_parent_flex: Option<FlexDirection>,
     dragged_scene_path: Vec<usize>,
@@ -103,10 +107,16 @@ pub fn build_canvas_drop_index(
             collect_subtree_ids(node, &mut excluded);
         }
     }
-    let containers = index_containers(nodes, &scene_bounds, &excluded, dragged_id);
+    let containers = index_containers(nodes, nodes, &scene_bounds, &excluded, dragged_id);
+    let workspace_parent_bounds = current_parent
+        .as_ref()
+        .filter(|parent| super::drag_flow::inside_workspace(nodes, parent))
+        .and_then(|parent| scene_bounds.get(parent.as_str()))
+        .map(|parent| parent.bounds);
     Some(CanvasDropIndex {
         key,
         current_parent,
+        workspace_parent_bounds,
         current_index,
         current_parent_flex,
         dragged_scene_path,
@@ -132,6 +142,17 @@ pub fn plan_drag_commit_indexed(
         bounds.origin.x + bounds.size.x / 2.0,
         bounds.origin.y + bounds.size.y / 2.0,
     );
+    if index.current_parent_flex.is_none()
+        && index
+            .workspace_parent_bounds
+            .is_some_and(|parent| rect_contains(parent, center))
+    {
+        return Some(DragCommitPlan {
+            target: None,
+            dropped_bounds: bounds,
+            indicator: None,
+        });
+    }
     let candidate = container_drop_candidate(index, center, bounds);
     let mut indicator = None;
     let target = if let Some(candidate) = candidate {
@@ -151,7 +172,12 @@ pub fn plan_drag_commit_indexed(
                 index: candidate.index,
             })
         }
-    } else if index.current_parent.is_some() {
+    } else if index.current_parent.is_some()
+        && !index
+            .containers
+            .iter()
+            .any(|node| !node.targetable && rect_contains(node.bounds, center))
+    {
         indicator = Some(CanvasDropIndicator {
             ghost: overlay_rect(bounds),
             target: None,
@@ -230,6 +256,7 @@ fn collect_subtree_ids(node: &PenNode, out: &mut HashSet<String>) {
 }
 
 fn index_containers(
+    roots: &[PenNode],
     nodes: &[PenNode],
     scene_bounds: &HashMap<String, SceneBounds>,
     excluded: &HashSet<String>,
@@ -240,7 +267,7 @@ fn index_containers(
         let Some(children) = node.children() else {
             continue;
         };
-        if excluded.contains(node.id_str()) {
+        if excluded.contains(node.id_str()) || !walkers::accepts_canvas_drop_children(roots, node) {
             continue;
         }
         let Some(scene) = scene_bounds.get(node.id_str()) else {
@@ -265,7 +292,8 @@ fn index_containers(
             bounds: scene.bounds,
             flex,
             flex_children,
-            children: index_containers(children, scene_bounds, excluded, dragged_id),
+            targetable: !super::drag_flow::is_workspace_scaffold(roots, node),
+            children: index_containers(roots, children, scene_bounds, excluded, dragged_id),
         });
     }
     indexed
@@ -300,9 +328,12 @@ fn deepest_container_at(
         if !rect_contains(container.bounds, point) {
             continue;
         }
-        hit = Some(container);
         if let Some(deeper) = deepest_container_at(&container.children, point) {
-            hit = Some(deeper);
+            return Some(deeper);
+        }
+        if container.targetable {
+            hit = Some(container);
+            break;
         }
     }
     hit
@@ -397,4 +428,123 @@ fn overlay_rect(rect: Rect) -> CanvasOverlayRect {
         rect.size.x as f64,
         rect.size.y as f64,
     )
+}
+
+/// A multi-selection shares one drop target, with an insertion point among unselected siblings.
+pub(super) fn commit_selection_drop(
+    state: &mut EditorState,
+    scene: &LayoutScene,
+    dx: f64,
+    dy: f64,
+    excluded: &[NodeId],
+) -> bool {
+    use op_editor_core::walkers::{find_node, find_parent_and_index};
+
+    fn ordered_roots(nodes: &[PenNode], selected: &[NodeId], out: &mut Vec<NodeId>) {
+        for node in nodes {
+            let id = NodeId::new(node.id_str());
+            if selected.contains(&id) && !node.canvas_locked() {
+                out.push(id);
+            } else if let Some(children) = node.children() {
+                ordered_roots(children, selected, out);
+            }
+        }
+    }
+
+    let roots = state.active_children();
+    let mut ids = Vec::new();
+    ordered_roots(roots, &state.selection.set, &mut ids);
+    ids.retain(|id| state.is_subtree_unlocked(id));
+    let Some(anchor) = ids
+        .iter()
+        .find(|id| **id == state.selection.anchor)
+        .or(ids.first())
+    else {
+        return false;
+    };
+    let excluded = [excluded, &ids].concat();
+    let Some(plan) = plan_drag_commit(state, scene, anchor, dx, dy, &excluded) else {
+        return false;
+    };
+    let Some(target) = plan.target else {
+        return super::drag_flow_clip::keep_selection_inside_clip(state, scene, &ids);
+    };
+    let (parent, index) = match &target {
+        DragDropTarget::Container {
+            parent_id, index, ..
+        } => (Some(parent_id.clone()), *index),
+        DragDropTarget::PageRoot { index } => (None, *index),
+    };
+    let sibling_nodes = parent
+        .as_ref()
+        .and_then(|id| find_node(roots, id))
+        .and_then(|node| node.children())
+        .map_or(roots, Vec::as_slice);
+    let before = sibling_nodes
+        .iter()
+        .filter(|node| !ids.iter().any(|id| id.as_str() == node.id_str()))
+        .nth(index)
+        .map(|node| NodeId::new(node.id_str()));
+    let Some(page) = scene.active_page() else {
+        return false;
+    };
+    let moves: Vec<_> = ids
+        .into_iter()
+        .filter_map(|id| {
+            let mut bounds = page.find(id.as_str())?.aggregate_bounds();
+            if parent_of(roots, &id)
+                .as_ref()
+                .and_then(|p| find_node(roots, p))
+                .and_then(auto_layout_direction)
+                .is_some()
+            {
+                bounds.origin.x += dx as f32;
+                bounds.origin.y += dy as f32;
+            }
+            Some((id, bounds))
+        })
+        .collect();
+
+    let mut changed = false;
+    for (id, bounds) in moves {
+        let roots = state.active_children();
+        let Some((source_parent, source_index)) = find_parent_and_index(roots, &id) else {
+            continue;
+        };
+        let siblings = parent
+            .as_ref()
+            .and_then(|p| find_node(roots, p))
+            .and_then(|n| n.children())
+            .map_or(roots, Vec::as_slice);
+        let mut index = before
+            .as_ref()
+            .and_then(|marker| siblings.iter().position(|n| n.id_str() == marker.as_str()))
+            .unwrap_or(siblings.len());
+        if source_parent == parent && source_index < index {
+            index -= 1;
+        }
+        let destination = match &target {
+            DragDropTarget::Container {
+                parent_id,
+                parent_abs_x,
+                parent_abs_y,
+                ..
+            } => DragDropTarget::Container {
+                parent_id: parent_id.clone(),
+                parent_abs_x: *parent_abs_x,
+                parent_abs_y: *parent_abs_y,
+                index,
+            },
+            DragDropTarget::PageRoot { .. } => DragDropTarget::PageRoot { index },
+        };
+        changed |= state.move_node_to_drop_target(
+            &id,
+            destination,
+            bounds.origin.x as f64,
+            bounds.origin.y as f64,
+            bounds.size.x as f64,
+            bounds.size.y as f64,
+        );
+    }
+    changed
 }

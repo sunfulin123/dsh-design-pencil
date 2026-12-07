@@ -4,8 +4,26 @@ use super::*;
 
 pub(super) fn read_triple<C: RepaintContext>(inner: &Rc<RefCell<C>>) -> Option<(u64, u64, bool)> {
     let b = inner.try_borrow().ok()?;
+    if b.host().node_drag_preview_active() {
+        return None;
+    }
     let s = b.host().editor_state();
     Some((s.document_generation(), s.document_revision(), s.is_dirty()))
+}
+
+/// A save queued before the gesture may finish with the last committed
+/// revision. Recovery snapshots can still read the exact visible canvas.
+pub(super) fn committed_snapshot<C: RepaintContext>(
+    inner: &Rc<RefCell<C>>,
+) -> Option<BridgeDocumentSnapshot> {
+    let b = inner.try_borrow().ok()?;
+    let host = b.host();
+    let state = host.editor_state();
+    if host.node_drag_preview_active() {
+        BridgeDocumentSnapshot::before_drag(state)
+    } else {
+        BridgeDocumentSnapshot::capture(state)
+    }
 }
 
 /// Serialize the live document and editor metadata atomically.

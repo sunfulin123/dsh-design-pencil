@@ -706,11 +706,7 @@ pub fn nudge_selection(state: &mut EditorState, dx: f32, dy: f32) -> bool {
 
 /// `[` / `]` — bump the selection within its parent's children.
 pub fn reorder_selection(state: &mut EditorState, direction: ReorderDirection) -> bool {
-    if state.selection.is_empty() {
-        return false;
-    }
-    state.commit_history();
-    state.reorder_selected(direction)
+    state.apply(crate::EditorCommand::ReorderSelected { direction })
 }
 
 /// Cmd/Ctrl+V — paste the clipboard at +10 doc px; selection follows

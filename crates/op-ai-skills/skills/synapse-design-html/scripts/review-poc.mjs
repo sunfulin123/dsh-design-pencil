@@ -11,6 +11,7 @@ import {
   preflightReview,
   snapshotSources,
   assertSnapshot,
+  captureSourceResources,
   within,
   archiveEvidence,
 } from "./poc-review-evidence.mjs";
@@ -173,7 +174,7 @@ function capturePlan(options, baseUrl, runDir, out, businessUrl = baseUrl) {
       url = new URL(session.url, baseUrl).href;
     }
     const steps = [...(session.steps ?? [])];
-    if (!steps.some((step) => step.action === "screenshot"))
+    if ((options.mode === "final" || steps.length === 0) && !steps.some((step) => step.action === "screenshot"))
       steps.push({ action: "screenshot", out: "surface.png" });
     return {
       ...session,
@@ -217,23 +218,25 @@ async function review(options) {
     entry !== path.join(project, "delivery/index.html")
   )
     throw new Error("Project review must capture its delivery/index.html");
-  // With --temp, development runs and history go to the temporary directory and the final run
-  // stays beside its ledger under evidence/; without it every run stays under --out/review.
-  const temp = options.temp ? canonicalPath(path.resolve(options.temp)) : null;
+  const family = path.dirname(path.dirname(source));
+  const namedTask = path.basename(path.dirname(source)) === "artifacts"
+    && path.basename(family) === "html-design" && path.basename(path.dirname(family)) === ".synapse";
+  const taskTemp = namedTask ? path.join(family, "temp", path.basename(source)) : null;
+  const temp = options.temp || taskTemp ? canonicalPath(path.resolve(options.temp ?? taskTemp)) : null;
   if (temp && (within(source, temp) || within(temp, out)))
     throw new Error("--temp must be outside the task directory");
   if (temp) fs.mkdirSync(temp, { recursive: true });
   const reviewRoot = temp ?? out;
+  const ledger = path.join(reviewRoot, "evidence-report.json");
   const preflight = await preflightReview(source, out);
-  if (options.mode === "final" && fs.existsSync(path.join(out, "evidence-report.json"))) {
-    const prior = JSON.parse(fs.readFileSync(path.join(out, "evidence-report.json"), "utf8"));
+  if (options.mode === "final" && fs.existsSync(ledger)) {
+    const prior = JSON.parse(fs.readFileSync(ledger, "utf8"));
     const history = archiveEvidence(
-      out,
+      reviewRoot,
       "A new final review started; the previous record remains historical.",
-      path.join(reviewRoot, "review/history"),
     );
     fs.writeFileSync(
-      path.join(out, "evidence-report.json"),
+      ledger,
       JSON.stringify(
         {
           ...prior,
@@ -263,13 +266,12 @@ async function review(options) {
     if (!within(source, entry) || !entry.endsWith(".html"))
       throw new Error("Static entry must be an HTML file inside the task directory");
   }
-  const files = snapshotSources(source, out),
-    scope = inferSurfaceScope(collectSourceFiles(source, out), out, options.scope);
+  const files = snapshotSources(source, reviewRoot),
+    scope = inferSurfaceScope(collectSourceFiles(source, reviewRoot), out, options.scope);
+  const viteRoot = [project, path.join(source, "project"), source].find(root =>
+    root && files.some(file => path.dirname(file.path) === root && /^vite\.config\.[cm]?[jt]s$/u.test(path.basename(file.path))));
   const id = new Date().toISOString().replaceAll(":", "-") + "-" + randomUUID();
-  const runDir =
-    temp && options.mode === "final"
-      ? path.join(out, "evidence", id)
-      : path.join(reviewRoot, "review", options.mode, id);
+  const runDir = path.join(reviewRoot, "review", options.mode, id);
   fs.mkdirSync(runDir, { recursive: true });
   let server;
   try {
@@ -295,14 +297,17 @@ async function review(options) {
         businessUrl = target.href;
       }
     }
-    const plan = capturePlan(options, url, runDir, out, businessUrl);
+    const plan = capturePlan(options, url, runDir, reviewRoot, businessUrl);
     const capture = await runPocCapturePlan({
       ...plan,
-      baseDir: out,
+      baseDir: reviewRoot,
       inspect: true,
+      deliveryOrigin: options.mode === "final" ? new URL(url).origin : undefined,
+      reviewGrid: options.mode === "dev" && fs.existsSync(path.join(project ?? path.join(source, "project"), "talkdesk-prototype.json")),
       surfaceScope: scope,
+      collectResources: options.mode === "dev",
     });
-    assertSnapshot(source, out, files);
+    assertSnapshot(source, reviewRoot, files);
     const findings = capture.inspections.flatMap((item) => item.findings);
     const result = {
       version: 1,
@@ -310,14 +315,18 @@ async function review(options) {
       sourceTarget: source,
       sourceFiles: files,
       entry,
+      ...(options.mode === "dev" && { devUrl: new URL(options.url).href }),
       scope,
       preflight,
       builds,
       buildMs,
       ...capture,
+      sessions: capture.sessions.map(({ resources, ...session }) => ({
+        ...session, ...captureSourceResources(resources, url, viteRoot, files),
+      })),
       screenshots: capture.screenshots.map((item) => ({
         ...item,
-        path: path.relative(out, item.path),
+        path: path.relative(reviewRoot, item.path),
       })),
       elapsedMs: performance.now() - startedAt,
     };
@@ -342,6 +351,9 @@ async function review(options) {
           browserLaunches: capture.browserLaunches,
           screenshots: capture.screenshots.length,
           elapsedMs: result.elapsedMs,
+          ...(findings.some(({ category }) => category === "layout") && {
+            layoutFindings: findings.filter(({ category }) => category === "layout").slice(0, 8),
+          }),
           report: path.join(reviewRoot, "review/dev-report.json"),
         }),
       );
@@ -354,6 +366,8 @@ async function review(options) {
         "--source",
         source,
         "--out",
+        reviewRoot,
+        "--review-root",
         out,
         "--scope",
         scope,
@@ -363,7 +377,6 @@ async function review(options) {
       { cwd: source, encoding: "utf8", timeout: 120000, maxBuffer: 4 * 1024 * 1024 },
     );
     if (verified.error) throw verified.error;
-    const ledger = path.join(out, "evidence-report.json");
     fs.writeFileSync(
       path.join(runDir, "verification.txt"),
       (verified.stdout ?? "") + (verified.stderr ?? ""),
@@ -371,7 +384,7 @@ async function review(options) {
     if (
       !fs.existsSync(ledger) ||
       JSON.parse(fs.readFileSync(ledger, "utf8")).capture?.reused !==
-        path.relative(out, captureFile)
+        path.relative(reviewRoot, captureFile)
     )
       throw new Error(
         verified.stderr ||

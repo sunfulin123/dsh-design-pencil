@@ -1,4 +1,4 @@
-> **Synapse adaptation:** This is optional reference material. The active `synapse-design` and `synapse-design-html` skills, the user’s request, and the selected product DESIGN take precedence over legacy theme selection, palettes, tool instructions, working directories, mandatory questions, and references to other hosts. Apply only guidance relevant to this task.
+> **Synapse adaptation:** Follow the user's request, the selected DESIGN and the active Skill. Existing Preview evidence and its tab are shared across review guides. Use the source playbooks for review criteria. Their separate browser runs, fresh tabs and recapture sequences do not apply.
 
 # Review, Audit & Polish Domain Index (`references/review/`)
 
@@ -9,9 +9,9 @@
 
 ## 1. Mandatory Execution Sequence in Stage 5
 
-1. **Capture and inspect:** Run `scripts/verify-surface.mjs` in the task directory and inspect the actual screenshots at the applicable viewport sizes. A captured image is not itself a visual review.
-2. **Assess:** Review the user's task, relevant content states, hierarchy, usability, interaction, and selected DESIGN. Record checked, unsupported and indeterminate areas with evidence.
-3. **Fix and retest:** Fix confirmed issues in priority order, repeat the relevant checks and screenshots, and stop after at most three rounds. Report missing evidence and unresolved issues rather than declaring success.
+1. **Plan:** Read the source, user feedback and existing evidence. Combine unresolved questions about layout, usability, states and interactions by region.
+2. **Assess:** Check those groups together on the existing Preview. Cite the applicable captures and identify gaps.
+3. **Fix and retest:** Complete the related changes in priority order and run code checks. Retest the affected regions and states together after hot updates settle. Stop after at most three corrective rounds and report evidence gaps and unresolved issues.
 
 ---
 

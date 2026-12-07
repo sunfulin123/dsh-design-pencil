@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { readSurfaceGeometry } from '../../../crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs';
 import { serveStatic } from './static-server.mjs';
 
 test('BasicTable and the full list recipe have square borderless surfaces with flush page edges', async (t) => {
@@ -25,6 +26,10 @@ test('BasicTable and the full list recipe have square borderless surfaces with f
             borders: [style.borderLeftWidth, style.borderRightWidth, style.borderTopWidth, style.borderBottomWidth],
             radii: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomLeftRadius, style.borderBottomRightRadius] };
         });
+        const { layout } = await readSurfaceGeometry(page);
+        assert.ok(layout, 'the reused list recipe produces review measurements');
+        assert.ok(Math.abs(layout.container.x) <= 1, 'list intentionally fills the viewport from the left');
+        assert.ok(Math.abs(layout.container.width - width) <= 1, 'layout review measures the business width');
         assert.ok(geometry.borders.every((n) => parseFloat(n) === 0), JSON.stringify(geometry));
         assert.ok(geometry.radii.every((n) => parseFloat(n) === 0), JSON.stringify(geometry));
         assert.ok(Math.abs(geometry.left) <= 0.5, `${entry}: left gap ${geometry.left}`);

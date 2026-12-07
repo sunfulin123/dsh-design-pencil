@@ -13,10 +13,12 @@ use op_editor_core::drag_mutators::{
     auto_layout_direction, parent_of, DragDropTarget, FlexDirection,
 };
 use op_editor_core::editor_ui_state::{CanvasDropIndicator, CanvasOverlayLine, CanvasOverlayRect};
-use op_editor_core::PenNodeExt;
+use op_editor_core::{walkers, PenNodeExt};
 use op_editor_core::{EditorState, NodeId};
 
 use crate::layout_scene::{LayoutScene, ScenePage};
+
+pub use super::drag_flow_clip::keep_selection_inside_clip;
 use crate::{Point2D, Rect};
 
 pub use super::drag_flow_index::{
@@ -83,6 +85,19 @@ pub fn plan_drag_commit(
         nb.origin.y += total_dy as f32;
     }
     let center = Point2D::new(nb.origin.x + nb.size.x / 2.0, nb.origin.y + nb.size.y / 2.0);
+    if current_parent_flex.is_none()
+        && current_parent
+            .as_ref()
+            .filter(|parent| inside_workspace(children, parent))
+            .and_then(|parent| page.find(parent.as_str()))
+            .is_some_and(|parent| rect_contains(parent.bounds, center))
+    {
+        return Some(DragCommitPlan {
+            target: None,
+            dropped_bounds: nb,
+            indicator: None,
+        });
+    }
     let candidate = container_drop_candidate(state, page, id, center, nb, excluded_ids);
     let mut indicator = None;
     let target = if let Some(candidate) = candidate {
@@ -102,7 +117,14 @@ pub fn plan_drag_commit(
                 index: candidate.index,
             })
         }
-    } else if current_parent.is_some() {
+    } else if current_parent.is_some()
+        && !children.iter().any(|node| {
+            is_workspace_scaffold(children, node)
+                && page
+                    .find(node.id_str())
+                    .is_some_and(|node| rect_contains(node.bounds, center))
+        })
+    {
         indicator = Some(CanvasDropIndicator {
             ghost: overlay_rect(nb),
             target: None,
@@ -151,16 +173,15 @@ pub fn commit_node_drag(
     total_dy: f64,
     excluded_ids: &[NodeId],
 ) -> bool {
-    let ids = state.selection.set.clone();
-    let mut mutated = false;
-    for id in &ids {
-        let Some(plan) = plan_drag_commit(state, scene, id, total_dx, total_dy, excluded_ids)
+    if state.selection_count() <= 1 {
+        let id = state.selection.anchor.clone();
+        let Some(plan) = plan_drag_commit(state, scene, &id, total_dx, total_dy, excluded_ids)
         else {
-            continue;
+            return false;
         };
-        mutated |= apply_drag_commit(state, id, plan);
+        return apply_drag_commit(state, &id, plan);
     }
-    mutated
+    super::drag_flow_index::commit_selection_drop(state, scene, total_dx, total_dy, excluded_ids)
 }
 
 /// Recompute the drop indicator for the anchor node without mutating
@@ -174,7 +195,8 @@ pub fn refresh_drop_indicator(
 ) {
     let id = state.selection.anchor.clone();
     let next = if id.is_real() {
-        plan_drag_commit(state, scene, &id, total_dx, total_dy, excluded_ids)
+        let excluded = [excluded_ids, &state.selection.set].concat();
+        plan_drag_commit(state, scene, &id, total_dx, total_dy, &excluded)
             .and_then(|plan| plan.indicator)
     } else {
         None
@@ -324,10 +346,17 @@ fn container_drop_candidate(
 ) -> Option<ContainerDropCandidate> {
     let children = state.active_children();
     let source = op_editor_core::walkers::find_node(children, dragged_id)?;
-    deepest_container_at(children, source, point, page, excluded_ids).map(
+    deepest_container_at(children, children, source, point, page, excluded_ids).map(
         |(parent_id, bounds, flex)| {
             let (index, insertion) = if let Some(dir) = flex {
-                flex_insert_preview(children, page, &parent_id, dragged_id, dragged_bounds, dir)
+                flex_insert_preview(
+                    children,
+                    page,
+                    &parent_id,
+                    &[excluded_ids, std::slice::from_ref(dragged_id)].concat(),
+                    dragged_bounds,
+                    dir,
+                )
             } else {
                 (0, None)
             };
@@ -342,7 +371,28 @@ fn container_drop_candidate(
     )
 }
 
+pub(super) fn is_workspace_scaffold(roots: &[PenNode], node: &PenNode) -> bool {
+    let has_chrome = |node: &PenNode| {
+        node.children().is_some_and(|children| {
+            children
+                .iter()
+                .any(|child| walkers::workspace_chrome(roots, child))
+        })
+    };
+    has_chrome(node)
+        || node
+            .children()
+            .is_some_and(|children| children.len() == 1 && has_chrome(&children[0]))
+}
+
+pub(super) fn inside_workspace(roots: &[PenNode], id: &NodeId) -> bool {
+    roots
+        .iter()
+        .any(|root| is_workspace_scaffold(roots, root) && walkers::descendant_contains(root, id))
+}
+
 fn deepest_container_at(
+    roots: &[PenNode],
     nodes: &[PenNode],
     source: &PenNode,
     point: Point2D,
@@ -351,7 +401,7 @@ fn deepest_container_at(
 ) -> Option<(NodeId, Rect, Option<FlexDirection>)> {
     let mut hit = None;
     for node in nodes {
-        if node.children().is_none() {
+        if !walkers::accepts_canvas_drop_children(roots, node) {
             continue;
         }
         let node_id = NodeId::new(node.id_str());
@@ -368,12 +418,16 @@ fn deepest_container_at(
         if !rect_contains(bounds, point) {
             continue;
         }
-        hit = Some((node_id, bounds, auto_layout_direction(node)));
         if let Some(children) = node.children() {
-            if let Some(deeper) = deepest_container_at(children, source, point, page, excluded_ids)
+            if let Some(deeper) =
+                deepest_container_at(roots, children, source, point, page, excluded_ids)
             {
-                hit = Some(deeper);
+                return Some(deeper);
             }
+        }
+        if !is_workspace_scaffold(roots, node) {
+            hit = Some((node_id, bounds, auto_layout_direction(node)));
+            break;
         }
     }
     hit
@@ -383,7 +437,7 @@ fn flex_insert_preview(
     nodes: &[PenNode],
     page: &ScenePage,
     parent_id: &NodeId,
-    dragged_id: &NodeId,
+    excluded_ids: &[NodeId],
     dragged_bounds: Rect,
     dir: FlexDirection,
 ) -> (usize, Option<CanvasOverlayLine>) {
@@ -405,14 +459,14 @@ fn flex_insert_preview(
         .map(|children| {
             children
                 .iter()
-                .filter(|node| node.id_str() != dragged_id.as_str())
+                .filter(|node| !excluded_ids.iter().any(|id| id.as_str() == node.id_str()))
                 .count()
         })
         .unwrap_or(0);
     if let Some(children) = parent.children() {
         for (i, child) in children
             .iter()
-            .filter(|node| node.id_str() != dragged_id.as_str())
+            .filter(|node| !excluded_ids.iter().any(|id| id.as_str() == node.id_str()))
             .enumerate()
         {
             let Some(scene) = page.find(child.id_str()) else {
@@ -430,7 +484,7 @@ fn flex_insert_preview(
             }
         }
     }
-    let insertion = flex_insertion_line(parent, page, parent_bounds, dragged_id, index, vertical);
+    let insertion = flex_insertion_line(parent, page, parent_bounds, excluded_ids, index, vertical);
     (index, insertion)
 }
 
@@ -438,14 +492,14 @@ fn flex_insertion_line(
     parent: &PenNode,
     page: &ScenePage,
     parent_bounds: Rect,
-    dragged_id: &NodeId,
+    excluded_ids: &[NodeId],
     index: usize,
     vertical: bool,
 ) -> Option<CanvasOverlayLine> {
     let siblings: Vec<Rect> = parent
         .children()?
         .iter()
-        .filter(|node| node.id_str() != dragged_id.as_str())
+        .filter(|node| !excluded_ids.iter().any(|id| id.as_str() == node.id_str()))
         .filter_map(|node| {
             page.find(node.id_str())
                 .map(|scene| scene.aggregate_bounds())

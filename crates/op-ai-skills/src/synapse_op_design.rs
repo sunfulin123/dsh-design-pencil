@@ -117,7 +117,7 @@ mod tests {
         assert!(skill.contains("at most three corrective rounds"));
         assert!(skill.contains("rather than inserting a second page root"));
         for stage in [
-            "Stage A", "Stage B", "Stage C", "Stage D", "Stage E", "Stage F", "Stage G",
+            "Stage A", "Stage B", "Stage D", "Stage E", "Stage F", "Stage G",
         ] {
             assert!(skill.contains(stage), "missing {stage} in SKILL.md");
         }

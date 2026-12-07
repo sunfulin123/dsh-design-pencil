@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { basename } from 'node:path'
 import test from 'node:test'
 
-import { designTaskDirectory, designTempDirectory, generatedOpPath, legacyDesignArtifactDirectories, legacyDesignTaskDirectory } from './document-file.mjs'
+import { designTaskDirectory, designTempDirectory, generatedOpPath, legacyDesignArtifactDirectories, legacyDesignTaskDirectory, recognizeHtmlPrototype } from './document-file.mjs'
 
 test('HTML and OP use the same slug and task hash inside their respective workspace roots', () => {
   const name = 'Coverage / Staffing Overview'
@@ -52,3 +52,13 @@ test('only lookup uses the exact previous artifact and temporary folder names', 
   })
   assert.equal(legacyDesignArtifactDirectories('html-design', 'Team Request', 'task-a'), undefined)
 })
+
+test('recognizes tracked plain HTML, standalone and Cobalt source without delivery evidence', async () => {
+  const directory = '.synapse/html-design/artifacts/example';
+  const recognize = (file, path = directory) => recognizeHtmlPrototype(path, async name => ['DESIGN.md', file].includes(name));
+  assert.equal(await recognize('index.html'), 'html');
+  assert.equal(await recognize('standalone/index.html'), 'standalone');
+  assert.equal(await recognize('project/talkdesk-prototype.json'), 'cobalt-workspace');
+  await assert.rejects(recognize('preview.html'), /must contain its HTML source/);
+  await assert.rejects(recognize('index.html', '../other/.synapse/html-design/artifacts/example'), /in this checkout/);
+});

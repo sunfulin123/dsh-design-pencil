@@ -85,11 +85,17 @@ const REVIEW_FIELDS = {
 
 export function buildDraftChecklist(plannedScreens = [], pocScreens = []) {
   return {
-    stages: [
-      'Stage C: state the user, task and success criterion; confirm surface mode, planned screens, how multi-state screens map to independent frames vs in-screen variants, spacing levels, reusable components, token source, the 6 content states, and (when a POC/reference exists) whether the user wants a strict replica or a design upgrade within confirmed scope.',
+    stages: pocScreens.length > 0 ? [
+      'Use the accepted screens, shell and flows. Resolve any outstanding fidelity or state choices once.',
+      'Build editable content and wire the accepted targets. Preserve source data and the confirmed typography, tokens and states.',
+      'Simulate primary actions on the current version. Inspect changed roots, affected links and any specific suspected issue.',
+      'Call finish for document-wide layout, lint and quality checks. Repair reported issues, then review the finalized screenshot at screen, group and detail scales against the reference layout.',
+      'Submit the review using current evidence for each screen, action and changed component instance. Identify anything still unverified.',
+    ] : [
+      'Read the reference and reusable source, including existing components and tokens. Preserve reference layout, screens, states and actions by default. Decide how multi-state screens map to boards or variants during construction.',
       'Stage D: write DESIGN-specified font families onto text nodes, build the skeleton inside rootNodeId, then populate one region at a time; preserve confirmed scope while recording intentional visual upgrades as design-upgrade notes.',
       'Stage E: run paginated lint_document and get_design_quality (all touch-target pages + DESIGN fontResolution), simulate each primary action, and repair defects.',
-      'Stage F: call finish once to render the finalized root screenshot, then review it at three scales: whole screen, groups, details. Do not call finish without review again as a status probe; use inspect(kind="status") instead.',
+      'Stage F: call finish once to render the finalized root screenshot, then review it at three scales: whole screen, groups, details. Compare the business frame width, insets, centering, alignment, spacing and type hierarchy to the reference. Do not call finish without review again as a status probe; use inspect(kind="status") instead.',
       'Stage G: run the receipt precheck (all cited nodeIds inside reviewed screens; all instances of modified masters listed; layout executed on the current version; no stale-version checks) and submit finish({ draftId, review }). If the same diagnostic class recurs twice, stop and ask the user.',
     ],
     plannedScreens,

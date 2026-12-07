@@ -1,8 +1,8 @@
 /** Task-local canonical authoring; installation owns only its bounded child and project. */
 import { createHash } from 'node:crypto';
-import { lstat, readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
+import { lstat, readFile, writeFile, appendFile, mkdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { resolve, join, dirname, parse, relative } from 'node:path';
+import { resolve, join, dirname, basename, parse, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runPrototypeProcess as child } from './prototype-process.mjs';
 const runtime = fileURLToPath(new URL('.', import.meta.url));
@@ -96,6 +96,67 @@ async function binding(project) {
     throw new Error('Canonical business inspector changed');
   return record;
 }
+const repositoryRules = [
+  '/temp/',
+  '/artifacts/*/style-context.json',
+  '/artifacts/*/prototype-authoring.json',
+  '/artifacts/*/.prototype-authoring.lock',
+  '/artifacts/*/.prototype-apps.json',
+  '/artifacts/*/evidence-report.json',
+  '/artifacts/*/review/',
+  '/artifacts/*/shots/',
+  '/artifacts/*/evidence/',
+  '/artifacts/*/delivery/',
+  '/artifacts/*/node_modules/',
+  '/artifacts/*/.pnpm-store/',
+  '/artifacts/*/project/delivery/',
+  '/artifacts/*/project/node_modules/',
+  '/artifacts/*/project/.pnpm-store/',
+  '/artifacts/*/standalone/delivery/',
+  '/tasks/*/evidence-report.json',
+  '/tasks/*/style-context.json',
+  '/tasks/*/prototype-authoring.json',
+  '/tasks/*/review/',
+  '/tasks/*/shots/',
+  '/tasks/*/evidence/',
+  '/tasks/*/project/delivery/',
+];
+
+async function writeIfMissing(file, text) {
+  try {
+    await writeFile(file, text, { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    return false;
+  }
+}
+
+/** Regenerate local Review context and leave existing repository policy intact. */
+export async function preparePrototypeStorage({ taskRoot, styleId, designHash }) {
+  taskRoot = canonical(taskRoot);
+  const styleFile = join(taskRoot, 'style-context.json');
+  await noLinks(styleFile);
+  await mkdir(taskRoot, { recursive: true });
+  await writeIfMissing(styleFile, JSON.stringify({
+    schemaVersion: 1, styleId, contentHash: designHash, guidePath: 'DESIGN.md',
+  }, null, 2) + '\n');
+
+  const designRoot = dirname(dirname(taskRoot));
+  if (basename(designRoot) !== 'html-design' || basename(dirname(designRoot)) !== '.synapse') return;
+  const ignore = join(designRoot, '.gitignore');
+  await noLinks(ignore);
+  const title = '# Synapse prototype runtime data\n';
+  const created = await writeIfMissing(ignore, title + ['/.gitignore', ...repositoryRules, ''].join('\n'));
+  if (created) return;
+  const existing = await readFile(ignore, 'utf8');
+  const present = new Set(existing.split(/\r?\n/));
+  const rules = existing.startsWith('# Created by Synapse Design.') ? ['/.gitignore', ...repositoryRules] : repositoryRules;
+  const previousPolicy = existing.includes(title) && present.has('/artifacts/*/*') && !present.has('!/artifacts/*/*');
+  const missing = previousPolicy ? ['!/artifacts/*/*', ...rules] : rules.filter(rule => !present.has(rule));
+  if (missing.length) await appendFile(ignore, '\n' + title + missing.join('\n') + '\n');
+}
+
 export async function preparePrototype({
   taskRoot,
   styleId,
@@ -124,15 +185,17 @@ export async function preparePrototype({
     if (existsSync(designMd) && hash(await readFile(designMd)) !== designHash)
       throw new Error('Canonical DESIGN binding differs; refusing overwrite');
     if (existsSync(project)) {
-      if (mode === 'workspace') await verify(project);
-      status = 'reused';
+      await noLinks(project);
+      if (!existsSync(designMd)) throw new Error('Existing prototype requires its saved DESIGN.md');
       if (existsSync(join(taskRoot, 'prototype-authoring.json'))) {
         const existing = await binding(project);
         if (existing.mode !== mode) throw new Error('Existing prototype mode differs');
-      } else
-        throw new Error(
-          'Unbound existing prototype requires explicit migration; authored pages were not modified',
-        );
+      } else if (mode === 'workspace') {
+        await verify(project);
+      } else if (existsSync(join(project, 'cobalt-source.json'))) {
+        throw new Error('Existing prototype mode differs');
+      }
+      status = 'reused';
     } else {
       if (!Array.isArray(screens) || screens.length < 1 || screens.length > 32)
         throw new Error('Provide1–32 planned screens');
@@ -190,6 +253,7 @@ export async function preparePrototype({
       if (JSON.stringify(prior) !== JSON.stringify(record))
         throw new Error('Existing prototype binding differs');
     } else await writeFile(marker, JSON.stringify(record), { flag: 'wx' });
+    await preparePrototypeStorage({ taskRoot, styleId, designHash });
     return { status, project, designMd, designHash };
   } finally {
     await unlink(lock);
@@ -255,5 +319,5 @@ export const PROTOTYPE_NOTE = {
     'Prototype inspection found unresolved source or integrity findings. Correct them before handoff.',
   installFailed:
     'Dependency installation did not complete. Retain the project and report the actual blocker.',
-  next: 'Read the task DESIGN.md and local component/recipe sources, author real business UI, inspect, then run scoped build and browser checks. Start the development server through owned process tools; Preview configuration is not a prerequisite.',
+  next: 'Read the task DESIGN.md and local component and recipe sources. Build the business flow, start the development server through the owned process tools, then verify the clickable page in live Preview.',
 };

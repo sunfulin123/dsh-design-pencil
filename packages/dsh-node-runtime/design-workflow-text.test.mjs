@@ -48,10 +48,19 @@ test('step instructions carry the current step, not the whole guide', () => {
   assert.match(NEXT.batchStep({ layoutIssueCount: 0, remainingScreens: [] }), /present and visible before adjusting its spacing/);
   assert.match(NEXT.inspectScreenshot({ path: '/tmp/a.png', rootScreenshot: false, matchesFinalization: false }), /not a completed review/);
   assert.match(NEXT.visualReviewUnavailable, /unverified/);
-  assert.match(NEXT.pocResolved, /ask the user before building it/);
+  assert.match(NEXT.pocResolved, /Preserve the reference layout, business states and actions by default/);
   assert.match(NEXT.pocResolved, /Exclude prototype-only Size, Page state, Reset/);
   assert.match(NEXT.pocResolved, /even strict replicas; retain real business\/Workspace chrome/);
   assert.deepEqual(STAGE_PROMPT_MODE, { styleResolved: 'plan', draftBegun: 'build', draftResumed: 'build' });
+});
+
+test('draft delivery wording respects the latest request and uses the current review', async () => {
+  const finish = 'synapse_design_pipeline_finish';
+  assert.match(NEXT.draftDelivery.changed({ draftId: 'draft-id', finish }), /Follow the latest user request.*draft-id.*synapse_design_pipeline_finish/);
+  assert.match(NEXT.draftDelivery.finish({ draftId: 'draft-id', finish, stage: 'needs_review', review: true }), /Inspect the actual finalized screenshot/);
+  assert.match(NEXT.draftBatch({ hasDiagnostics: true, remainingScreens: [] }), /repair affected roots/);
+  const { buildDraftChecklist } = await import('./draft-review-gate.mjs');
+  assert.match(buildDraftChecklist([], [{ name: 'List' }]).stages[0], /Use the accepted screens/);
 });
 
 test('a publication report keeps saved, verified and delivered capability apart', () => {
@@ -101,8 +110,22 @@ test('stage guidance keeps discovery compact and continues the accepted page in 
   assert.ok(Buffer.byteLength(entry) < 2048);
   assert.match(entry, /test-version/);
   assert.match(entry, /synapse-design-document/);
+  assert.match(entry, /clickable prototype.*route html/);
+  assert.doesNotMatch(NEXT.pocResolved, /Stage C|confirm strict replica/);
   assert.ok(stage.STANDALONE_HANDOFF.includes(stage.STANDALONE_REQUEST));
   assert.match(stage.handoffInstructions, /nextTool/);
   assert.match(stage.constructionInstructions(true), /workspace\.contentId/);
   assert.doesNotMatch(stage.constructionInstructions(false), /workspace\.contentId/);
+});
+
+test('live Preview guidance separates review, export approval and static delivery', () => {
+  assert.match(TOOL_TEXT.pocHandoff.parameters.action, /authorize-export after acceptance/);
+  assert.match(NEXT.livePocReview.poc_live_changes_requested, /existing live Preview/);
+  assert.match(NEXT.livePocReview.poc_live_accepted, /authorize-export/);
+  assert.match(NEXT.livePocReview.poc_export_declined, /resolve/);
+  assert.doesNotMatch(NEXT.livePocReview.poc_export_declined, /final review|record the static export/);
+  assert.match(NEXT.livePocReview.poc_export_approved, /final review/);
+  const exported = NEXT.pocRecorded({ taskId: 'x', entry: '/export/index.html', liveExport: true });
+  assert.match(exported, /keep the live Preview and development server available/);
+  assert.doesNotMatch(exported, /ask_user_question|action="resolve"/);
 });

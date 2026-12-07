@@ -2,7 +2,7 @@
 
 Mandatory construction rules for Synapse high-fidelity canvas design. User requirements and the selected product `DESIGN` supply all visual identity (palette, typography scale, corner radii, surface tokens, elevation); this guide governs how to translate that design into valid, non-overflowing, editable OP nodes.
 
-Before constructing from a POC, apply the main Design Skill’s Stage C review-chrome exclusion: the Size/Page state review toolbar and preview wrapper are not business design content, including for strict replicas.
+Before constructing from a POC, apply the construction guidance for review chrome: the Size/Page state review toolbar and preview wrapper are not business design content, including for strict replicas.
 
 ## 1. Progressive Skeleton & Canvas Contract
 

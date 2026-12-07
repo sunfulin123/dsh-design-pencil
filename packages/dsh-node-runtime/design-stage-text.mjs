@@ -1,8 +1,15 @@
+export const designCatalogDescription =
+  'Design UI through an HTML proof of concept or an editable Synapse canvas. ' +
+  'Use when the user wants to draw, design, mock up, wireframe or prototype a screen, page, app, dashboard or flow; ' +
+  'asks for a POC, an HTML design or prototype, or a high-fidelity design; ' +
+  'says e.g. "画一个设计", "画个 POC", "生成 HTML 设计", "做个原型/设计稿"; or accepts an offer to prototype. ' +
+  'Not for implementing application code or reviewing an existing design unless a design artifact is also wanted.'
+
 export function entrySkill(version) {
   return [
     `# Synapse Design (${version})`,
     'For a new design call synapse_design_discovery (stage: start, brief: original request). Use newTask only for a genuinely new design. Inspect available project context, summarize the audience, screens and actions in the user’s language, then send stage: context with a business-specific English taskName in kebab-case. Ask only for material information that is still missing.',
-    'Respect the selected product style. Pass styleMode explicit and styleId for a named style, default for an explicitly delegated style, otherwise use the native style picker. Set route html or synapse from the user’s choice. Follow the native question IDs and option order returned by discovery, with localized labels. A standalone format choice covers preview, review and subsequent canvas on this task.',
+    'For a requested clickable prototype, POC or live Preview set route html on start and context even if the user did not say HTML. Set route synapse for an explicitly requested editable canvas. For a prototype use the named style or reuse the existing project style and components. Pass styleMode explicit and styleId for a known catalogue style, including the style evidenced by the project. Leave styleMode unset for a prototype with no known style so discovery can apply the default. Ask about style or route only when it matters and the request and project leave it open. Follow the native question IDs and option order returned by discovery, with localized labels. A standalone format choice covers preview, review and subsequent canvas on this task.',
     'For the HTML route load synapse-design-html once and use the business and review paths from discovery. For direct canvas, resolve discovery and call synapse_design_pipeline_begin. Begin supplies the build instructions and checklist. An existing accepted HTML receipt continues directly through its nextTool without loading another skill.',
     'For an existing canvas or supplied file or URL to open, inspect, edit or import, load synapse-design-document. For an unfinished draft, resume through discovery and continue with its draftId.',
   ].join('\n\n')
@@ -13,14 +20,15 @@ export const STANDALONE_REQUEST = 'Use standalone only for a direct user request
 export const STANDALONE_HANDOFF = [
   '## Standalone HTML in Synapse Studio',
   STANDALONE_REQUEST,
-  'A submitted standalone HTML option is the format decision for the active task. Resolve discovery on that task. A static-html receipt supplies the business entry, preview entry, and final review source. Author the business entry, prepare its review wrapper, capture the supplied preview, and record those files on the same task.',
+  'A submitted standalone HTML option is the format decision for the active task. Resolve discovery on that task. A static-html receipt supplies the business entry, preview entry, and final review source. Author the business entry and prepare its review wrapper on the live server. When discovery review.mode is dev, wait for live acceptance and export approval before capturing and recording static files on the same task.',
   'For this format, present the recorded page and screenshot. When the request includes a canvas, set autoContinue on record and immediately resolve the handoff. For an HTML-only request, finish with the preview. A later canvas request resumes that record directly. Use its business page, screens, and actions in the editable canvas. Skip the format, continuation, and fidelity questions for this handoff.',
 ].join('\n\n')
 
 export const HTML_POC_BROWSER_GUIDANCE = [
   '## Workspace POC Browser Verification',
   'For workspace POCs, open an already-running local URL directly with `browser_open`; Preview service configuration is not required.',
-  'Use normal screenshots for iteration and `browser_screenshot` with `quality=original`, `viewport=true`, and no annotations for acceptance (original mode retains a verbatim PNG file and capture dimensions/hash without resizing the viewport).',
+  'Follow the Stage D review and retest sequence. Reuse current screenshots and request `browser_screenshot` with `quality=original`, `viewport=true`, and no annotations only for missing acceptance images.',
+  'For an evidenced Studio Preview Comment batch, run a separate workspace code check after all edits. Use `preview_review_batch` with the changed files and grouped Comment numbers and expected results. In the existing Comment tab, obtain one focused observation of the updated page and pass its evidenceId as confirmEvidenceId before page input. Reuse the receipt and request only remaining evidence.',
   'After `browser_open`, inspect meaningful page content; address-bar text alone is not navigation evidence. On open failure, inspect its stage and reuse its `surfaceId` rather than creating blank tabs.',
   'For long content read document/frame/container scroll geometry, capture overlapping views while scrolling about 80% of viewport height, and reread refs. Limit each target to 20 screenshots and report remaining or virtual content as unverified.',
   '`fullPage=true` with `quality=original` provides an additional root-document overview, exclusive with `viewport` and `annotated`; it does not expand iframe or internal table content.',

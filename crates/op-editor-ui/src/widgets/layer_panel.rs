@@ -214,7 +214,7 @@ impl LayerPanel {
             depth: 0,
             has_children: node.children().map(|c| !c.is_empty()).unwrap_or(false),
             hidden: base.visible == Some(false),
-            locked: base.locked.unwrap_or(false),
+            locked: op_editor_core::walkers::canvas_node_locked(state.active_children(), node),
             collapsed: state.editor_ui.collapsed_layers.contains(source),
             // Reparent-into drop targets match TS CONTAINER_TYPES
             // (layer-panel.tsx:14 — frame/group/rectangle/ref).

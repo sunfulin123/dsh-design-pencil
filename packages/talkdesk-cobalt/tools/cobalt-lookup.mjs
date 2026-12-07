@@ -76,7 +76,22 @@ async function sourceClosure(initial) {
 
 try {
   const id = option('--id');
-  if (id) {
+  const packages = option('--packages');
+  if (packages !== undefined) {
+    const names = [...new Set(packages.split(',').map((name) => name.trim()).filter(Boolean))];
+    if (!names.length || names.length > 20) throw new Error('--packages requires 1–20 exact package names');
+    const components = [];
+    const unresolved = [];
+    for (const name of names) {
+      const entry = registry.cobaltEntries.find((item) => item.package === name);
+      if (entry) {
+        components.push({ package: name, id: entry.id, documentation: locate(entry.documentation) });
+      } else {
+        unresolved.push(name);
+      }
+    }
+    console.log(JSON.stringify({ components, unresolved }, null, 2));
+  } else if (id) {
     const canonical = id;
     const entry =
       entries.find((entry) => entry.id === canonical) ??
@@ -89,15 +104,24 @@ try {
       if (entry[field]) files[field] = locate(entry[field]);
     if (entry.sourceFiles) files.sourceFiles = entry.sourceFiles.map(locate);
     if (entry.supportingSources) files.supportingSources = entry.supportingSources.map(locate);
+    const reference = args.includes('--paths-only')
+      ? {
+          id: entry.id,
+          library: entry.library,
+          composition: entry.composition?.map(({ id, documentation }) => ({
+            id, documentation: locate(documentation),
+          })),
+        }
+      : entry;
     const sources = args.includes('--read-source')
       ? await sourceClosure(files.sourceFiles)
       : undefined;
-    console.log(JSON.stringify({ ...entry, files, sources }, null, 2));
+    console.log(JSON.stringify({ ...reference, files, sources }, null, 2));
   } else {
     const query = option('--query')?.trim().toLowerCase();
     if (!query)
       throw new Error(
-        'Use --query "table filters" [--limit 8], then --id <exact ID> to resolve source/API files.',
+        'Use --query "table filters" [--limit 8], then --id <exact ID> --paths-only to resolve source and API paths, or --packages <pkg,pkg> for official API paths by import.',
       );
     const limit = Number(option('--limit') ?? 8);
     if (!Number.isInteger(limit) || limit < 1 || limit > 20)

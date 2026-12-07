@@ -36,6 +36,18 @@ export function designTempDirectory(kind, name, taskId) {
   return join('.synapse', kind, 'temp', taskFolder(kind, businessSlug(name), taskId))
 }
 
+/** Validate a checkout-relative prototype binding using files authorized by the host. */
+export async function recognizeHtmlPrototype(directory, isFile) {
+  if (!/^\.synapse\/html-design\/(?:artifacts|tasks)\/[^/]+$/u.test(directory)) {
+    throw new Error('Select a prototype source folder in this checkout’s .synapse/html-design directory')
+  }
+  if (!await isFile('DESIGN.md')) throw new Error('The existing prototype must contain DESIGN.md')
+  if (await isFile('standalone/index.html')) return 'standalone'
+  if (await isFile('project/talkdesk-prototype.json')) return 'cobalt-workspace'
+  if (await isFile('index.html')) return 'html'
+  throw new Error('The existing prototype must contain its HTML source or Cobalt project')
+}
+
 /** Folder an earlier release used for the same task; read only to continue a task created there. */
 export function legacyDesignTaskDirectory(kind, name, taskId) {
   return join('.synapse', kind, 'tasks', taskFolder(kind, legacySlug(name), taskId))

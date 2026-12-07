@@ -17,7 +17,8 @@ use op_editor_core::EditorState;
 use op_pen_loader::EditorMeta;
 
 use super::helpers::{
-    acquire_push_busy, post_to_parent, release_push_busy, schedule_once, snapshot_state,
+    acquire_push_busy, committed_snapshot, post_to_parent, release_push_busy, schedule_once,
+    snapshot_state,
 };
 use super::{live_sync, RepaintContext, SharedSync, PUSH_BUSY_RETRY_MS};
 use crate::live_sync_glue::SyncController;
@@ -37,6 +38,21 @@ impl BridgeDocumentSnapshot {
             dirty: state.is_dirty(),
             document_json: serde_json::to_string(&state.doc).ok()?.into(),
             editor_meta: EditorMeta::from_state(state),
+        })
+    }
+
+    pub(super) fn before_drag(state: &EditorState) -> Option<Self> {
+        let previous = state.history.past.back()?;
+        let mut editor_meta = EditorMeta::from_state(state);
+        editor_meta.active_page_index = previous.active_page_index;
+        editor_meta.preserve_authored_geometry = previous.preserve_authored_geometry;
+        Some(Self {
+            pair: (state.document_generation(), previous.revision),
+            dirty: previous.revision != state.saved_revision(),
+            document_json: serde_json::to_string(&previous.doc.materialize())
+                .ok()?
+                .into(),
+            editor_meta,
         })
     }
 
@@ -143,7 +159,11 @@ pub(super) fn handle_snapshot<C: RepaintContext + 'static>(
     let action = {
         let sync = sync.try_borrow().ok();
         snapshot_action(purpose, &request_id, sync.as_deref(), || {
-            snapshot_state(inner)
+            if purpose == "recovery" {
+                snapshot_state(inner)
+            } else {
+                committed_snapshot(inner)
+            }
         })
     };
     match action {
@@ -255,6 +275,28 @@ pub(super) fn handle_save_committed<C: RepaintContext + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_requested_during_drag_keeps_the_previous_revision_and_geometry() {
+        let doc = op_pen_loader::load_canonical(
+            r#"{"version":"1.0.0","children":[{"type":"rectangle","id":"n1","width":40,"height":20}]}"#,
+        )
+        .expect("document")
+        .value;
+        let mut state = EditorState::from_document(doc);
+        state.mark_document_changed();
+        let revision = state.document_revision();
+        state.commit_history();
+        state.doc.children.clear();
+
+        let committed = BridgeDocumentSnapshot::before_drag(&state).expect("committed snapshot");
+        let live = BridgeDocumentSnapshot::capture(&state).expect("visible snapshot");
+        assert_eq!(committed.pair().1, revision);
+        assert!(committed.dirty);
+        assert!(committed.externalized_json().contains("\"n1\""));
+        assert_ne!(live.pair(), committed.pair());
+        assert!(!live.externalized_json().contains("\"n1\""));
+    }
 
     #[test]
     fn conflicted_recovery_returns_current_browser_bytes_without_clearing_the_conflict() {

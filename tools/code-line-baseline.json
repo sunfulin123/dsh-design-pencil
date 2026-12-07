@@ -46,7 +46,7 @@
     "crates/op-editor-core/src/command_refine.rs": 687,
     "crates/op-editor-core/src/command_style_replace.rs": 581,
     "crates/op-editor-core/src/component_behaviour.rs": 601,
-    "crates/op-editor-core/src/host_keyboard_transitions.rs": 545,
+    "crates/op-editor-core/src/host_keyboard_transitions.rs": 541,
     "crates/op-editor-core/src/icon_path_normalize.rs": 544,
     "crates/op-editor-core/src/property_edit_mutators.rs": 703,
     "crates/op-editor-host-core/src/settings_io.rs": 594,

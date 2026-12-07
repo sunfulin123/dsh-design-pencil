@@ -335,6 +335,9 @@ fn push_document_if_changed<C: RepaintContext + 'static>(
         let Ok(mut b) = inner.try_borrow_mut() else {
             return;
         };
+        if b.host().node_drag_preview_active() {
+            return;
+        }
         // Consume the hint — NEVER a gate. A false positive here just costs
         // one wasted `needs_push` check below; a false negative would be
         // caught by the gate anyway since it reads the live pair directly.
