@@ -37,19 +37,19 @@ The runtime is becoming a pure engine that Synapse Studio pins. Talkdesk-interna
       "path": "docs/kb/product.md",
       "action": "updated",
       "reason": "Removed the Cobalt Workspace, HTML review and recipe sections whose code moved to Synapse Studio; engine-owned style, variable-library and prototype facts are unchanged.",
-      "sha256": "c8a771856e1cf650a7db4cadca847d60ca0ce9ace92b024552dae3a1d6d65b0a"
+      "sha256": "4fad560860e82449426297e41fdef5dab7e8d02ced50cd46b7d186c95c0dfcfa"
     },
     {
       "path": "docs/kb/runtime-mcp.md",
       "action": "updated",
       "reason": "Removed the Cobalt prototype authoring and Workspace board sections and the skill migration facts; the runtime now ships only the generic design skill and the engine.",
-      "sha256": "2d82a4c9f9ab1ec626b239ce443a1be5f03d040bce77c89900202fbf3a1bd072"
+      "sha256": "b6a4a526df0e4a224ea2a53e67b96e5151e03ddc395441a9e589df4491fc241f"
     },
     {
       "path": "docs/kb/standards.md",
       "action": "updated",
       "reason": "COMMANDS.md changed (Cobalt authoring commands replaced by the contract manifest and internal-content check); the evidence list no longer names the removed POC review guide.",
-      "sha256": "18211468cc3e27699ce83289c783701a813dfa8c42d2b625074fda461efbf646"
+      "sha256": "691dd9a5abc8a4a311487d2be0216025e35dca150161299307b2e666b5be72db"
     }
   ],
   "none_reason": null

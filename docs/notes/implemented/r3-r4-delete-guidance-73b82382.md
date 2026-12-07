@@ -41,7 +41,7 @@ Tasks R3 and R4 of the design contract ownership plan. Synapse Studio now owns t
       "path": "docs/kb/runtime-mcp.md",
       "action": "updated",
       "reason": "Removed get_design_agent_prompt, the op-design sections and the gate and text module descriptions; the engine catalog no longer registers the prompt tool.",
-      "sha256": "c3adeaeb261a9262dc8d6a12076330768b8af2a03f8bb272954b3d8a318b5e7c"
+      "sha256": "b6a4a526df0e4a224ea2a53e67b96e5151e03ddc395441a9e589df4491fc241f"
     },
     {
       "path": "docs/kb/standards.md",
