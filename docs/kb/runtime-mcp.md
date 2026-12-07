@@ -279,7 +279,7 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "crates/op-mcp/src/lint_tools.rs": "64021f8f9e51105e71f76b4f1ed68973673c493af9681e25ff6f96d21ce05a55",
     "packages/dsh-node-runtime/canvaskit-scene-env.mjs": "6d8ce6115d9d6ca0605289f8b672bc39cb4229d9e6d00616a5f128c5294e9131",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "packages/dsh-node-runtime/document-file.mjs": "7a065145cf8b752d3a1305bef905ad43529873d08a6f512dd2b13aa586c1eada",
+    "packages/dsh-node-runtime/document-file.mjs": "f5ee6a8dc41ffe61d0c881939e785c4cbfbecde2d62dab6767fa6f706c5ae5f0",
     "packages/dsh-node-runtime/managed-mcp-client.mjs": "0ad601c3f1db060877b115f3afbec0c9d30ec6c0523fea22bc5e2b0666bb7be8",
     "packages/dsh-node-runtime/managed-daemon-client.mjs": "4477fa8eb6cce9aa5148b19e80cb446e0787cd336db476f87efee784ac1b2ca4",
     "packages/dsh-node-runtime/plugin-domain-migration.test.mjs": "ca27c0999d5f0d899c4490d8e4f355694d617e8812f61b1a56ac1273b3ddb8c9",
