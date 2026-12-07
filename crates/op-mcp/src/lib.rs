@@ -89,7 +89,6 @@ mod conversion_tools_tests;
 mod copy_node_tests;
 #[cfg(feature = "debug-tools")]
 pub mod debug_tools;
-pub mod design_agent_prompt_tool;
 pub mod design_md_tools;
 #[cfg(test)]
 mod design_md_tools_tests;
@@ -245,7 +244,6 @@ pub use debug_tools::{
 pub fn debug_tools_enabled() -> bool {
     false
 }
-pub use design_agent_prompt_tool::{get_design_agent_prompt_snapshot, GetDesignAgentPrompt};
 pub use design_md_tools::{
     export_design_md_snapshot, get_design_md_snapshot, set_design_md_snapshot, ExportDesignMd,
     GetDesignMd, SetDesignMd,

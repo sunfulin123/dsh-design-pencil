@@ -4,34 +4,8 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildDesignContract, builtInLibraryIds, openStagedEngine, readRuntimeVersions, writeDesignContract } from './design-contract.mjs'
 import { indexRuntimePayload } from './dsh-runtime-payload.mjs'
-import { exportCobalt } from '../packages/talkdesk-cobalt/tools/export.mjs'
-import { exportHtmlReview } from '../packages/html-prototype-review/tools/export.mjs'
-
-async function skillFiles(directory, prefix = '') {
-  const files = []
-  for (const entry of await readdir(join(directory, prefix), { withFileTypes: true })) {
-    const path = join(prefix, entry.name)
-    if (entry.name === '__pycache__' || entry.name === '.DS_Store' || entry.name.endsWith('.pyc')) continue
-    // Host reference data has its own canonical source outside the Rust embedded skill tree.
-    if (prefix === '' && entry.name === 'cobalt-reference') continue
-    if (entry.isDirectory()) files.push(...await skillFiles(directory, path))
-    else if (entry.isFile()) files.push(path)
-    else throw new Error(`Unexpected HTML skill resource: ${path}`)
-  }
-  return files.sort()
-}
-
-async function verifyHtmlSkill(source, built) {
-  const expected = await skillFiles(source)
-  const actual = await skillFiles(built)
-  if (expected.some(path => !actual.includes(path))) throw new Error('HTML POC skill resources differ from the built runtime; rebuild the engine')
-  for (const path of expected) {
-    if (!(await readFile(join(source, path))).equals(await readFile(join(built, path)))) {
-      throw new Error(`HTML POC skill resource differs from the built runtime: ${path}`)
-    }
-  }
-}
 
 async function stageScriptDependencies(runtime, destination, dependencies) {
   const fromRuntime = createRequire(join(runtime, 'package.json'))
@@ -52,13 +26,10 @@ async function stageScriptDependencies(runtime, destination, dependencies) {
   }
 }
 
-export async function stageRuntime({ root, destination, revision }) {
+/** `designContract` writes `design-contract.json` and `engine-docs/` from the staged engine, which needs the built WASM. */
+export async function stageRuntime({ root, destination, revision, designContract = false }) {
   const runtime = join(root, 'packages/dsh-node-runtime')
   const metadata = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8'))
-  const skillSource = await readFile(join(root, 'crates/op-ai-skills/skills/synapse-design/SKILL.md'))
-  const builtSkill = await readFile(join(runtime, 'wasm/design-skill.md'))
-  if (!skillSource.equals(builtSkill)) throw new Error('Design skill differs from the built runtime; rebuild the engine')
-  await verifyHtmlSkill(join(root, 'crates/op-ai-skills/skills/synapse-design-html'), join(runtime, 'skills/synapse-design-html'))
   await rm(destination, { recursive: true, force: true })
   await mkdir(destination, { recursive: true })
   // Every runtime module, so an import added to the host cannot be left out
@@ -67,8 +38,8 @@ export async function stageRuntime({ root, destination, revision }) {
     name => name.endsWith('.mjs') && !/\.test(?:-helper)?\.mjs$/.test(name),
   )
   for (const path of [
-    'package.json', ...modules, 'workspace-template',
-    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm', 'wasm/design-skill.md', 'skills/synapse-design-html',
+    'package.json', ...modules,
+    'wasm/op_dsh_engine.js', 'wasm/op_dsh_engine_bg.wasm',
     'web-bundle/index.html', 'web-bundle/op_host_web.js',
     'web-bundle/op_host_web_bg.wasm', 'web-bundle/canvaskit',
     'web-bundle/assets/fonts', 'web-bundle/assets/iconify-catalog-core.json',
@@ -76,27 +47,30 @@ export async function stageRuntime({ root, destination, revision }) {
     'web-bundle/assets/i18n',
   ]) {
     await mkdir(dirname(join(destination, path)), { recursive: true })
-    const source = path === 'skills/synapse-design-html'
-      ? join(root, 'crates/op-ai-skills', path) : join(runtime, path)
-    await cp(source, join(destination, path), {
+    await cp(join(runtime, path), join(destination, path), {
       recursive: true,
       filter: sourcePath => !sourcePath.split('/').includes('__pycache__'),
     })
   }
-  // Keep docs inside the Skill's resource boundary without embedding its images in WASM.
-  await exportHtmlReview(join(destination, 'skills/synapse-design-html'))
-  await exportCobalt(join(destination, 'skills/synapse-design-html'))
   for (const path of ['web-bundle/snippets']) {
     try {
-      const source = path === 'skills/synapse-design-html'
-      ? join(root, 'crates/op-ai-skills', path) : join(runtime, path)
-    await cp(source, join(destination, path), { recursive: true })
+      await cp(join(runtime, path), join(destination, path), { recursive: true })
     } catch (error) {
       if (error.code !== 'ENOENT') throw error
     }
   }
   await stageScriptDependencies(runtime, destination, metadata.dependencies)
   await cp(join(root, 'LICENSE'), join(destination, 'LICENSE'))
+  if (designContract) {
+    const engine = await openStagedEngine(destination)
+    try {
+      await writeDesignContract(destination, await buildDesignContract({
+        runtimeDirectory: destination, engine, libraryIds: await builtInLibraryIds(root), versions: await readRuntimeVersions(root),
+      }))
+    } finally {
+      engine.close()
+    }
+  }
   const { files } = await indexRuntimePayload(destination)
   const manifest = {
     schemaVersion: 2,
@@ -127,7 +101,7 @@ async function main() {
   }
   const name = `dsh-design-pencil-${version}-node-wasm`
   const destination = join(root, 'dist', name)
-  await stageRuntime({ root, destination, revision })
+  await stageRuntime({ root, destination, revision, designContract: true })
   const archive = join(root, 'dist', name + '.tar.gz')
   execFileSync('tar', ['-czf', archive, '-C', destination, '.'], { cwd: root, stdio: 'inherit' })
   const digest = createHash('sha256').update(await readFile(archive)).digest('hex')
