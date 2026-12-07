@@ -20,23 +20,24 @@ const HOST_FAILURE = 'Stop and report this host failure once. Do not retry finis
 
 export const TOOL_TEXT = {
   discovery: {
-    description: 'Ask the design runtime whether a user-confirmed style is needed; render its live catalog when it is.',
+    description: 'Resolve the design route and guide from the request and project. A clickable prototype can proceed with the default guide. Render the live catalogue when the user needs to choose a style.',
     parameters: {
       brief: 'The current design request.',
       taskName: 'At stage=context, name the business scenario in 2–4 lowercase English words joined by hyphens (32 characters max). Infer it from the request in any language. Choose it yourself for the artifact folders.',
       discovery: 'The request handle.',
       taskId: 'Task id returned when context collection is needed.',
+      prototypeDirectory: 'At context collection, reuse this existing .synapse/html-design prototype directory in the current checkout. Keep its source and DESIGN.md.',
       contextSummary:
         'Substantive (>= 40 chars) user-visible summary of understood requirements after reading relevant context: who the user is, the task they complete, and what counts as success.',
       sourceReferences: 'Relevant conversation, project, or document sources actually consulted.',
-      openQuestions: 'Material unanswered questions; ask the user before proceeding.',
+      openQuestions: 'Ask only for missing information that changes the primary flow or a key interaction.',
       screens: `Planned screens ({ name, states? } where new OP screen names are in English and states are optional values from ${CONTENT_STATE_LIST}); required and non-empty once openQuestions is empty.`,
-      route: 'Explicit user-stated workflow route ("html" for HTML POC first, "synapse" for direct high-fidelity canvas); omit unless explicitly chosen by the user.',
+      route: 'Requested deliverable: "html" for a clickable prototype, proof of concept or live Preview; "synapse" for an editable canvas. Omit when no route is clear.',
       platform: 'Target viewport family ("web" or "mobile").',
       canvasWidth: 'Optional explicit root canvas width in pixels (240..3840).',
       canvasHeight: 'Optional explicit root canvas height in pixels (240..20000).',
       styleMode:
-        'Structured style selection mode ("ask_user" default, "explicit" with styleId, "default" when style is explicitly delegated, "reselect" to reopen gallery).',
+        'Use "explicit" with a known project or requested styleId, "default" for a delegated style, and "reselect" to reopen the picker. For a prototype, omit styleMode to reuse the current style or apply the default.',
       styleId: 'Catalogue style ID, name, or candidate code when styleMode="explicit".',
       newTask: 'True when starting a brand-new design task in a session that already finished a prior design.',
     },
@@ -85,8 +86,14 @@ export const TOOL_TEXT = {
   },
   pocHandoff: {
     description:
-      'Record an HTML POC, its evidence ledger, and viewport-bound screenshots, then recover the same evidence and selected style for a Synapse design task.',
+      'Review a clickable prototype on the live Preview, continue its accepted source as an editable canvas, or record separately approved static delivery.',
     parameters: {
+      action: 'Use review for the live Preview, authorize-export after acceptance, record after export approval, or resolve from the accepted Live Preview when the user asks for an editable canvas.',
+      taskId: 'The id of the current prototype task.',
+      devUrl: 'Actual running loopback development URL presented in Preview.',
+      devDirectory: 'Project directory used to start the development server.',
+      devCommand: 'Command used to start or recover the development server.',
+      processHandle: 'Development process handle, if available.',
       discovery: 'The confirmed style gallery handle.',
       entry: 'Absolute path (or path relative to the task directory) of the HTML entry file inside this task directory.',
       evidence: 'Absolute path (or path relative to the task directory) of evidence-report.json inside this task directory.',
@@ -102,14 +109,31 @@ function plural(count, noun) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+const deliveryScope = 'Follow the latest user request. If they want a draft only, a pause, a decision before publication, or a question answered, honor that request. Stop and report a genuine blocker.';
+
 export const NEXT = {
   discoveryNeedsContext:
-    'Read the conversation and relevant project or OP document. Ask the user only for material missing requirements, then call synapse_design_discovery with stage=context, taskId, taskName (a specific English business name in kebab-case), contextSummary (>= 40 chars; name the user, their task and what counts as success), sourceReferences, openQuestions, and planned screens ([{name, states?}]). Do not choose a style or create the design first.',
+    'Read the conversation and relevant project or OP document. Ask the user only for material missing requirements, then call synapse_design_discovery with stage=context, taskId, taskName (a specific English business name in kebab-case), contextSummary (>= 40 chars; name the user, their task and what counts as success), sourceReferences, openQuestions, and planned screens ([{name, states?, actions?}]). List the primary action labels to verify on each prototype screen. Carry the requested route and any project style you verified into discovery. Do not build before the relevant context is ready.',
   discoveryNeedsQuestions:
     'Ask the user the material unanswered questions using the normal question tool, then submit the updated context with resolved screens.',
   discoveryNeedsRoute: (taskId) =>
-    `Ask the user to choose HTML POC first (options[0]) or direct Synapse high-fidelity design (options[1]) in the user's conversation language using ask_user_question with question id synapse-design-route:${taskId}, then call discovery again (passing route only if the user answered via custom freeform text or already stated their choice). Never assume a default route.`,
+    `If the request already asks for a clickable prototype or editable canvas, call discovery with route html or synapse. Otherwise ask the user to choose HTML POC first (options[0]) or direct Synapse high-fidelity design (options[1]) in the user's conversation language using ask_user_question with question id synapse-design-route:${taskId}, then call discovery again (passing route for a custom freeform choice).`,
   resumeDraft: 'Continue this existing draft. Read its current content before changing it; do not choose a new style.',
+  draftDelivery: {
+    changed: ({ draftId, finish }) =>
+      `${deliveryScope} For requested delivery of draft ${draftId}, complete its remaining screens and interactions and call ${finish} with this draft ID. Use the finalized image and review contract it returns.`,
+    finish: ({ draftId, stage, finish, review }) => {
+      const action = review
+        ? `Inspect the actual finalized screenshot. Use the review contract, verify the required checks, and submit ${finish} with draftId and your review. Repair defects before publishing.`
+        : `Use the latest finish diagnostics, repair the draft where needed, and call ${finish} on the current version.`;
+      return `${deliveryScope} Draft ${draftId} is at ${stage}. ${action}`;
+    },
+  },
+  draftBatch: ({ hasDiagnostics, remainingScreens }) => {
+    if (hasDiagnostics) return 'Inspect the reported issues and repair affected roots.';
+    if (remainingScreens.length > 0) return 'Build the remaining screens and their interactions.';
+    return 'Complete the planned interactions, simulate primary actions, then call finish for document checks and visual review.';
+  },
   batchStep: ({ layoutIssueCount, remainingScreens }) => {
     const parts = [];
     if (layoutIssueCount > 0) {
@@ -145,6 +169,16 @@ export const NEXT = {
     `The document changed concurrently to version ${version}, so stale finalization and preview proof were discarded. Call finish once to finalize, validate, render the current root preview, and publish when clean.`,
   refinalizeAfterDrift: ({ version, documentSha256 }) =>
     `The authoritative document changed after version ${version} and SHA ${documentSha256} were validated. The stale finalization and root preview proof were discarded. Call finish exactly once; it will finalize, validate, automatically render the current root preview, and publish when clean.`,
+  livePocReview: {
+    poc_live_changes_requested: 'Edit the same project and present the next revision on the existing live Preview before asking again.',
+    poc_live_accepted: 'When an editable canvas is requested, call resolve with this taskId. Otherwise ask whether the user wants to export using authorize-export. Keep the development server and live Preview available.',
+    poc_export_declined: 'Leave the development server and live Preview available. If the user requests an editable canvas, call resolve with this taskId.',
+    poc_export_approved: 'Run the final review of the accepted source and record the static export. Keep the development server and live Preview available.',
+  },
+  reviewedGrid: 'Build each reviewed detail state with its matching visible text and data from details. In a subsequent batch call reviewLink(clickableNode, sourceKey, actualDestinationBoardId) for each listed cell. Use permanent board IDs from the creation receipt. All routes are checked before publication.',
+  reviewedGridDiagnostics: ({ total, missing }) =>
+    `Reviewed grid dialogs: ${total - missing.length}/${total} wired. Repair incorrect, missing, ambiguous or shared detail routes in the same draft: ${missing.slice(0, 8).join(', ')}`,
+  workspaceCanvasReferences: 'pipeline_begin returns the product-area screenshots for canvas construction.',
   pocRecorded: (ctx) => {
     const isObj = typeof ctx === 'object' && ctx !== null;
     const taskId = typeof ctx === 'string' ? ctx : ctx.taskId;
@@ -154,6 +188,11 @@ export const NEXT = {
     const shot = isObj && typeof ctx.primaryScreenshot === 'string' && ctx.primaryScreenshot.trim() !== ''
       ? ctx.primaryScreenshot
       : '<screenshot.png>';
+    if (isObj && ctx.liveExport) {
+      const evidence = hasShot ? `Include ![Preview](${shot}) and summarize the verified checks.` : 'State that screenshot verification is unverified.'
+      const continuation = ctx.automatic ? ` Follow the already requested canvas continuation with synapse_design_poc_handoff(action="resolve", taskId="${taskId}").` : ''
+      return `Link the HTML export [${entryName}](${entry}) and keep the live Preview and development server available. ${evidence}${continuation}`;
+    }
     const screen = isObj && typeof ctx.screen === 'string' && ctx.screen.trim() !== ''
       ? ctx.screen.trim()
       : 'POC Preview';
@@ -173,7 +212,7 @@ export const NEXT = {
   liveEditApplied:
     'Applied to the live Synapse Design canvas. Read the saved receipt to determine whether the design file was updated. Check the attached image and visualEvidence.textMeasurements against the intent of the edit, and look at the siblings, parent and adjacent regions it may have affected. An ink offset is a measurement, not an instruction: correct it only where the text is meant to be optically centred in that reference, and never move one line of a stacked group to the parent centre. Do not call synapse_design_render.',
   pocResolved:
-    'Read the business entry/source and recorded screenshots with read_image; unwrap preview.html first. Exclude prototype-only Size, Page state, Reset, Feature flags and preview frames from high-fidelity design, even strict replicas; retain real business/Workspace chrome. In Stage C confirm strict replica vs scoped upgrade and independent state boards vs in-screen variants. Preserve screens, states, copy/core flow and verifiable actions. Record craft upgrades (hierarchy, typography, spacing, components, responsive details) in designUpgrades ({what,why}, deviation="upgrade"). For scope deviations (omitted screen/shell, changed state expression, reduced copy/actions), ask the user before building it via ask_user_question id synapse-design-deviation:<draftId>:<screen>, options[0] approve, options[1] keep confirmed POC scope.',
+    'Read the business entry/source and recorded screenshots with read_image; unwrap preview.html first. Exclude prototype-only Size, Page state, Reset, Feature flags and preview frames from high-fidelity design, even strict replicas; retain real business/Workspace chrome. Preserve the reference layout, business states and actions by default. Apply craft upgrades within scope when the user asks for them.',
   inspectStatus:
     'Read-only draft readiness snapshot; draft content, finalized preview, and verified receipts are untouched.',
   rendererDegradedWarning:

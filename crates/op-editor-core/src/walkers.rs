@@ -40,6 +40,33 @@ pub fn find_node<'a>(children: &'a [PenNode], id: &NodeId) -> Option<&'a PenNode
     None
 }
 
+/// Workspace state boards carry references to the same shell and trim as the master.
+pub fn workspace_chrome(roots: &[PenNode], node: &PenNode) -> bool {
+    node.is_workspace_chrome()
+        || matches!(node, PenNode::Ref(reference)
+        if find_node(roots, &NodeId::new(&reference.target)).is_some_and(PenNodeExt::is_workspace_chrome))
+}
+
+pub fn canvas_node_locked(roots: &[PenNode], node: &PenNode) -> bool {
+    node.base()
+        .locked
+        .unwrap_or_else(|| workspace_chrome(roots, node))
+}
+
+/// The renderer displays a non-empty component's master children. Only a
+/// reference to an empty master can display instance-supplied drop content.
+pub fn accepts_canvas_drop_children(roots: &[PenNode], node: &PenNode) -> bool {
+    if node.children().is_none() || canvas_node_locked(roots, node) || workspace_chrome(roots, node)
+    {
+        return false;
+    }
+    match node {
+        PenNode::Ref(reference) => find_node(roots, &NodeId::new(&reference.target))
+            .is_some_and(|master| master.children().is_none_or(Vec::is_empty)),
+        _ => true,
+    }
+}
+
 /// Mutable form of [`find_node`].
 pub fn find_node_mut<'a>(children: &'a mut [PenNode], id: &NodeId) -> Option<&'a mut PenNode> {
     for child in children.iter_mut() {

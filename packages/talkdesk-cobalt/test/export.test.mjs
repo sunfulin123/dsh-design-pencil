@@ -82,6 +82,7 @@ test('AI source-template registry exposes complete implementations and never adv
     assert.ok(component.sourceFiles.length > 0);
     const readme = await checkLinks(join(toolkitRoot, component.readme));
     assert.ok(readme.includes('Never install `@openpencil/cobalt-extensions`'));
+    assert.match(readme, /Use `--read-source` only if the files are missing locally/);
     const ai = await readFile(join(toolkitRoot, 'reference', component.aiDocumentation), 'utf8');
     assert.doesNotMatch(ai, forbiddenImport);
     for (const id of component.examples)
@@ -113,6 +114,19 @@ test('exported source templates create a self-contained project with local impor
     JSON.parse(await readFile(join(skill, 'cobalt-reference/bundle.json'))).revision,
   );
   const library = join(skill, 'cobalt-reference');
+  const lookupScript = join(skill, 'scripts/cobalt-lookup.mjs');
+  const recipe = lookup(lookupScript, ['--id', 'recipe.list-page', '--paths-only']);
+  assert.equal(recipe.usage, undefined);
+  assert.equal(recipe.sources, undefined);
+  await access(recipe.files.readme);
+  await access(recipe.files.path);
+  for (const id of ['cobalt-marketplace:components/toolbar', 'extensions.basic-table']) {
+    const component = recipe.composition.find((entry) => entry.id === id);
+    await access(component.documentation);
+  }
+  const fullRecipe = lookup(lookupScript, ['--id', 'recipe.list-page']);
+  assert.match(fullRecipe.usage, /Create user/);
+  assert.ok(JSON.stringify(recipe).length < JSON.stringify(fullRecipe).length);
   const aiIndex = await readFile(join(library, 'AI-INDEX.md'), 'utf8');
   const companion = await readGuide(join(skill, 'references/cobalt-workspace.md'));
   assert.match(aiIndex, /For new controls, start with the published Cobalt core or marketplace API/);
@@ -156,6 +170,20 @@ test('exported source templates create a self-contained project with local impor
   const cli = join(skill, 'scripts/cobalt-project.mjs');
   const result = run(cli, ['create', '--out', project, '--spec', spec]);
   assert.equal(result.status, 0, result.stderr);
+  assert.match(await readFile(join(project, 'AI-INDEX.md'), 'utf8'), /Paths in this copy start at the generated project root/);
+  const localRecipe = lookup(join(project, 'tools/cobalt-lookup.mjs'), ['--id', 'recipe.list-page', '--paths-only']);
+  const localExtension = lookup(join(project, 'tools/cobalt-lookup.mjs'), ['--id', 'extensions.basic-table', '--paths-only']);
+  assert.ok(localRecipe.files.path.includes('/src/recipes/'));
+  assert.ok(localExtension.files.sourceFiles.some((file) => file.startsWith(join(project, 'src/components/cobalt-extensions'))));
+  await access(localExtension.files.documentation);
+  const official = lookup(join(project, 'tools/cobalt-lookup.mjs'), [
+    '--packages', '@talkdesk/cobalt-react-tag,@talkdesk/cobalt-marketplace-react-toolbar,@talkdesk/cobalt-react-tag,unknown',
+  ]);
+  assert.deepEqual(official.components.map(({ id }) => id), [
+    'cobalt:components/tag', 'cobalt-marketplace:components/toolbar',
+  ]);
+  await Promise.all(official.components.map(({ documentation }) => access(documentation)));
+  assert.deepEqual(official.unresolved, ['unknown']);
   assert.match(JSON.parse(result.stdout).next, /expected business UI inside the Workspace iframe/);
   const pkg = JSON.parse(await readFile(join(project, 'package.json')));
   assert.equal(pkg.packageManager, 'pnpm@11.7.0');

@@ -347,6 +347,19 @@ test(
       () => parseAndValidateEvidenceLedgerJson(JSON.stringify(dev)),
       /Development/,
     );
+    const assertionSteps = join(root, "review/assertions.json");
+    await writeFile(assertionSteps, JSON.stringify({ sessions: [{
+      name: "main-desktop", width: 1440, height: 900,
+      steps: [{ action: "assertVisible", selector: "#open" }],
+    }] }));
+    const assertions = await run("review-poc.mjs", [
+      "dev", "--source", root, "--out", root, "--url", url, "--steps", assertionSteps,
+    ]);
+    assert.equal(assertions.code, 0, assertions.stderr);
+    const assertionSummary = JSON.parse(assertions.stdout);
+    assert.equal(assertionSummary.screenshots, 0);
+    const assertionReport = JSON.parse(await readFile(assertionSummary.report, "utf8"));
+    assert.equal(assertionReport.inspections.length, 1);
     await writeFile(join(root, "DESIGN.md"), "changed style");
     const failed = await run("review-poc.mjs", [
       "dev",
@@ -363,6 +376,29 @@ test(
       await readFile(join(root, "evidence-report.json"), "utf8"),
       old,
     );
+  },
+);
+test(
+  "final review rejects missing assets and dependencies outside the static delivery",
+  { skip: process.env.DSH_E2E_CHROME !== "1", timeout: 90_000 },
+  async (t) => {
+    const { readFile } = await import("node:fs/promises");
+    const { root, run, url } = await workflowFixture(t);
+    const entry = join(root, "index.html");
+    const html = await readFile(entry, "utf8");
+    await writeFile(entry, html.replace("</head>", '<script src="/missing.js"></script></head>'));
+    const result = await run("review-poc.mjs", ["final", "--source", root, "--out", root, "--entry", entry]);
+    assert.equal(result.code, 1, result.stderr);
+    assert.match(result.stderr, /Standalone delivery has unavailable resources: \/missing.js/);
+    for (const host of ["127.0.0.1", "assets.localhost"]) {
+      const dependency = new URL("index.html", url);
+      dependency.hostname = host;
+      await writeFile(entry, html.replace("</head>", `<script src="${dependency.href}"></script></head>`));
+      const liveDependency = await run("review-poc.mjs", ["final", "--source", root, "--out", root, "--entry", entry]);
+      assert.equal(liveDependency.code, 1, liveDependency.stderr);
+      assert.ok(liveDependency.stderr.includes(dependency.href), liveDependency.stderr);
+    }
+    assert.equal((await fetch(url)).status, 200);
   },
 );
 test(
@@ -595,5 +631,114 @@ test(
         file.path.endsWith("/prototype-review/chrome.css"),
       ),
     );
+  },
+);
+test(
+  "development review checks named layout relationships inside the business frame",
+  { skip: process.env.DSH_E2E_CHROME !== "1", timeout: 60000 },
+  async (t) => {
+    const { readFile } = await import("node:fs/promises");
+    const { root, run, url } = await workflowFixture(t);
+    await writeFile(join(root, "index.html"), '<!doctype html><title>Workspace</title><style>body{margin:0}iframe{display:block;width:100%;height:620px;border:0}</style><iframe title="Business page" src="business.html"></iframe>');
+    await writeFile(join(root, "business.html"), `<!doctype html><title>Requests</title>
+      <style>
+        *{box-sizing:border-box}body{margin:0;font:16px system-ui}main{padding:20px}
+        header,.fields{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+        h1,h2,p{margin:0}label{display:grid;gap:8px}input,button{height:32px}
+        #scroll{overflow-x:auto}table{min-width:550px}#filters{overflow:hidden}
+        .bad #filters{height:36px}.bad #second{gap:17px}.bad #details-action{transform:translateY(9px)}
+        .overflow main{min-width:900px}
+      </style>
+      <main><header><h1>Requests</h1></header>
+      <div id="filters" class="fields"><label><span id="first-label">Search</span><input id="search"></label>
+      <label id="second"><span id="second-label">Status</span><input id="status"></label></div>
+      <div id="scroll"><table><thead><tr><th>Request</th><th>Status</th></tr></thead><tbody><tr><td>Review</td><td>Open</td></tr></tbody></table></div>
+      <header><h2 id="details">Details</h2><button id="details-action">Close</button></header></main>
+      <script>const params=new URLSearchParams(parent.location.search);if(params.has('bad'))document.body.classList.add('bad');if(params.has('overflow'))document.body.classList.add('overflow')</script>`);
+    const checks = [
+      { region: "Filters", purpose: "Find requests", checks: [
+        { kind: "inside", target: "#search", reference: "#filters" },
+        { kind: "separate", target: "#status", reference: "thead" },
+        { kind: "gapY", target: "#status", reference: "#second-label", expected: 8 },
+      ] },
+      { region: "Details heading", purpose: "Read and close details", checks: [
+        { kind: "centerY", target: "#details", reference: "#details-action" },
+      ] },
+    ];
+    const session = (name, width, page, layout) => ({
+      name, width, height: 700, url: page,
+      steps: [{ action: "screenshot", frame: "iframe", selector: "main", out: "review.png", layout }],
+    });
+    const runReview = async (sessions) => {
+      const steps = join(root, "review/steps.json");
+      await writeFile(steps, JSON.stringify({ sessions }));
+      const result = await run("review-poc.mjs", ["dev", "--url", url, "--source", root, "--out", root, "--steps", steps]);
+      const summary = JSON.parse(result.stdout);
+      const report = JSON.parse(await readFile(summary.report, "utf8"));
+      return { result, summary, report };
+    };
+    const bad = await runReview([
+      session("broken", 760, "?bad", checks),
+      session("wide page", 360, "?overflow", checks),
+    ]);
+    assert.equal(bad.result.code, 1, bad.result.stderr);
+    assert.deepEqual(bad.report.findings.map(({ rule }) => rule).sort(),
+      ["horizontal-overflow", "layout-centerY", "layout-gapY", "layout-inside", "layout-separate"]);
+    assert.ok(bad.report.findings.every(({ message }) => /px/.test(message)));
+    const good = await runReview([
+      session("desktop", 760, "/", checks),
+      session("tight form", 360, "/", checks),
+    ]);
+    assert.equal(good.result.code, 0, good.result.stderr);
+    assert.equal(good.summary.browserLaunches, 1);
+    assert.equal(good.summary.screenshots, 2);
+    assert.ok(good.report.inspections.every(({ layoutRegions }) => layoutRegions.length === 2));
+    assert.deepEqual(good.report.findings, []);
+    const unavailable = await runReview([session("missing control", 760, "/", [
+      { region: "Filters", purpose: "Find requests", checks: [
+        { kind: "inside", target: "#not-rendered", reference: "#filters" },
+      ] },
+    ])]);
+    assert.equal(unavailable.result.code, 1);
+    assert.equal(unavailable.report.findings[0].rule, "layout-unverified");
+    assert.throws(() => normalizeCapturePlan({ sessions: [session("missing purpose", 760, "/", [
+      { ...checks[0], purpose: "" },
+    ])] }, url), /user purpose/);
+  },
+);
+
+test(
+  "named workspace tasks put approved HTML review evidence in the task temp directory",
+  { skip: process.env.DSH_E2E_CHROME !== "1", timeout: 60000 },
+  async (t) => {
+    const { readFile, copyFile, realpath } = await import("node:fs/promises");
+    const { root, run } = await workflowFixture(t);
+    const source = join(root, ".synapse/html-design/artifacts/service-fixture");
+    const temp = join(root, ".synapse/html-design/temp/service-fixture");
+    await mkdir(source, { recursive: true });
+    for (const file of ["DESIGN.md", "style-context.json", "index.html"])
+      await copyFile(join(root, file), join(source, file));
+    const result = await run("review-poc.mjs", [
+      "final", "--source", source, "--out", source,
+      "--entry", join(source, "index.html"),
+    ]);
+    assert.ok(result.stdout, result.stderr);
+    const summary = JSON.parse(result.stdout);
+    assert.equal(summary.status, "needs-review");
+    const realTemp = await realpath(temp);
+    assert.equal(summary.report, join(realTemp, "evidence-report.json"));
+    assert.ok(summary.capture.startsWith(realTemp + "/review/final/"));
+    await assert.rejects(readFile(join(source, "evidence-report.json")), { code: "ENOENT" });
+    await assert.rejects(readFile(join(source, "evidence", "capture.json")), { code: "ENOENT" });
+    const report = JSON.parse(await readFile(summary.report, "utf8"));
+    for (const key of ["accessibility", "responsive", "visualReview"])
+      report[key] = { status: "pass", evidence: "Observed in fixture acceptance" };
+    for (const key of Object.keys(report.contentStates))
+      report.contentStates[key] = key === "success" ? { status: "pass", evidence: "Requests rendered" }
+        : { status: "not-applicable", reason: "Fixture has one state" };
+    report.actions = [{ label: "Open request", kind: "verifiable", evidence: "Dialog opens by native click" }];
+    await writeFile(summary.report, JSON.stringify(report));
+    const checked = await run("verify-surface.mjs", ["--check-evidence", summary.report]);
+    assert.equal(checked.code, 0, checked.stderr);
   },
 );

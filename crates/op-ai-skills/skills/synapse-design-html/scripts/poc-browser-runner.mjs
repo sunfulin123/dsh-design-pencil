@@ -10,6 +10,7 @@ export {
  */
 import { waitForStableTarget } from "./poc-browser-stability.mjs";
 import { inspectCaptureSurface } from "./poc-surface-inspection.mjs";
+import { inspectLayoutRegions } from "./poc-layout-inspection.mjs";
 import { assertionExpression, runBrowserAction, screenshotRegion } from "./poc-browser-actions.mjs";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -42,7 +43,10 @@ export async function runPocCapturePlan({
   timeoutMs = 35_000,
   baseDir = process.cwd(),
   inspect = false,
+  deliveryOrigin,
+  reviewGrid = false,
   surfaceScope = "page",
+  collectResources = false,
 }) {
   const clampedTimeoutMs = Math.max(
     500,
@@ -106,6 +110,13 @@ export async function runPocCapturePlan({
     }
   };
 
+  const deliveryFailures = new Set();
+  let resources = new Map();
+  const checkDelivery = () => {
+    if (deliveryFailures.size > 0) {
+      throw new Error(`Standalone delivery has unavailable resources: ${[...deliveryFailures].join(", ")}`);
+    }
+  };
   const launchHeadlessPage = await loadHeadlessLauncher();
   const maxWidth = Math.max(...sessions.map((s) => s.width));
   const maxHeight = Math.max(...sessions.map((s) => s.height));
@@ -122,14 +133,50 @@ export async function runPocCapturePlan({
       }
       await instance.send("Page.enable", {}, remaining("launch"));
       await instance.send("Runtime.enable", {}, remaining("launch"));
+      if (collectResources) {
+        await instance.send("Network.enable", {}, remaining("launch"));
+        await instance.send("Network.setCacheDisabled", { cacheDisabled: true }, remaining("launch"));
+        instance.on("Network.requestWillBeSent", ({ request, type }) => {
+          resources.set(JSON.stringify([type, request.url]), { url: request.url, type });
+        });
+      }
+      if (deliveryOrigin) {
+        await instance.send("Network.enable", {}, remaining("launch"));
+        instance.on("Network.responseReceived", ({ response, type }) => {
+          const url = new URL(response.url);
+          if (url.origin === deliveryOrigin && response.status >= 400
+            && type !== "Ping" && url.pathname !== "/favicon.ico") {
+            deliveryFailures.add(url.pathname);
+          }
+        });
+        instance.on("Fetch.requestPaused", ({ request, requestId }) => {
+          const url = new URL(request.url);
+          const sameOrigin = url.origin === deliveryOrigin;
+          if (!sameOrigin) deliveryFailures.add(url.href);
+          const method = sameOrigin ? "Fetch.continueRequest" : "Fetch.failRequest";
+          const params = sameOrigin ? { requestId } : { requestId, errorReason: "BlockedByClient" };
+          void instance.send(method, params, 1000).catch(() => deliveryFailures.add(url.pathname));
+        });
+        const patterns = [{ urlPattern: "http://*" }, { urlPattern: "https://*" }];
+        await instance.send("Fetch.enable", { patterns }, remaining("launch"));
+      }
       return instance;
     });
 
     const screenshots = [];
     const sessionSummaries = [];
+    const actions = [];
+    const reviewedGrids = [];
+    const gridSessions = new Map();
+    if (reviewGrid) for (const session of sessions) {
+      const name = session.screen ?? session.name.replace(new RegExp(`-${session.width}$`, "u"), "");
+      if ((gridSessions.get(name)?.width ?? 0) < session.width) gridSessions.set(name, session);
+    }
+    const gridTargets = new Set(gridSessions.values());
     const inspections = [];
 
     for (const session of sessions) {
+      resources = new Map();
       const prefix = `session:${session.name}`;
       // oxlint-disable-next-line no-await-in-loop -- sessions reuse one Chromium page sequentially
       await runStage(`${prefix}:viewport`, async () => {
@@ -223,11 +270,15 @@ export async function runPocCapturePlan({
                 remaining(stepStage),
                 surfaceScope,
               );
+              const layout = step.layout && await inspectLayoutRegions(page, step, session, remaining(stepStage));
               inspections.push({
                 session: session.name,
+                step: i,
                 width: session.width,
                 height: session.height,
                 ...surface,
+                ...(layout && { layoutRegions: layout.layoutRegions }),
+                findings: [...surface.findings, ...(layout?.findings ?? [])],
               });
             }
             const clip = await screenshotRegion(page, step, session, remaining(stepStage));
@@ -256,12 +307,20 @@ export async function runPocCapturePlan({
             await writeFile(outPath, png);
             const fullWindow = !step.frame && !step.selector && !step.clip;
             const workspaceView = inspect && fullWindow
-              ? await page.evaluate(`(${(await runtimeModule("workspace-view.mjs")).readWorkspaceView})()`)
+              ? await page.evaluate(`(() => {
+                  const view = (${(await runtimeModule("workspace-view.mjs")).readWorkspaceView})();
+                  if (!view) return null;
+                  const top = document.querySelector('[data-testid="workspace-window"]').getBoundingClientRect().top;
+                  return { ...view, top: Math.ceil(top) };
+                })()`)
               : undefined;
             return {
               ...(workspaceView && { workspaceView }),
               path: outPath,
               session: session.name,
+              screen: step.screen ?? session.screen,
+              state: step.state ?? session.state,
+              step: i,
               renderer: "Chromium",
               url: session.url.href,
               width: actualWidth,
@@ -324,13 +383,38 @@ export async function runPocCapturePlan({
             },
             isAssert ? "assertion" : "browser",
           );
+          if (isAssert && typeof step.label === "string" &&
+              session.steps.slice(0, i).some((prior) => ["click", "fill", "select", "submit", "press"].includes(prior.action))) {
+            actions.push({ label: step.label, kind: "verifiable", screen: step.screen ?? session.screen, session: session.name });
+          }
         }
       }
+      if (inspect && !session.steps.some((step) => step.action === "screenshot")) {
+        const stage = `${prefix}:layout`;
+        // oxlint-disable-next-line no-await-in-loop -- inspect this session before closing its page
+        await runStage(stage, async () => {
+          const surface = await inspectCaptureSurface(page, session, remaining(stage), surfaceScope);
+          inspections.push({ session: session.name, width: session.width, height: session.height, ...surface });
+        });
+      }
+      if (gridTargets.has(session)) {
+        // Inspect each planned screen in this capture browser, leaving the live Preview untouched.
+        // oxlint-disable-next-line no-await-in-loop -- inspect this session before closing its page
+        const cells = await runStage(`${prefix}:grid`, async () => {
+          const { captureReviewedGrid } = await runtimeModule("reviewed-grid.mjs");
+          return captureReviewedGrid(page, { workspace: true, evalTimeoutMs: remaining(prefix) });
+        });
+        if (Array.isArray(cells)) {
+          reviewedGrids.push({ session: session.name, screen: session.screen, width: session.width, cells });
+        }
+      }
+      if (deliveryOrigin) checkDelivery();
       sessionSummaries.push({
         name: session.name,
         width: session.width,
         height: session.height,
         stepsCompleted: session.steps.length,
+        ...(collectResources && { resources: [...resources.values()] }),
       });
     }
 
@@ -340,6 +424,8 @@ export async function runPocCapturePlan({
       browserLaunches: 1,
       sessions: sessionSummaries,
       screenshots,
+      actions,
+      ...(reviewedGrids.length && { reviewedGrids }),
       inspections,
       stages,
       totalMs: elapsed(),

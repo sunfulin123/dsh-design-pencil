@@ -26,6 +26,15 @@ function parseScreenStates(rawStates, screenName) {
   return states.length > 0 ? states : undefined;
 }
 
+function parseScreenActions(rawActions, screenName) {
+  if (rawActions === undefined) return undefined;
+  if (!Array.isArray(rawActions) || rawActions.length > 16 ||
+      rawActions.some(label => typeof label !== 'string' || !label.trim() || label.length > 120)) {
+    throw new Error(`Invalid primary action labels for planned screen ${screenName}`);
+  }
+  return [...new Set(rawActions.map(label => label.trim()))];
+}
+
 function parseOnePlannedScreen(item, seen) {
   if (!isRecord(item)) {
     throw new Error('Each planned screen requires a non-empty name (at most 120 characters)');
@@ -38,13 +47,14 @@ function parseOnePlannedScreen(item, seen) {
   if (seen.has(key)) throw new Error(`Duplicate planned screen name: ${name}`);
   seen.add(key);
   const states = parseScreenStates(item.states, name);
-  return states === undefined ? { name } : { name, states };
+  const actions = parseScreenActions(item.actions, name);
+  return { name, ...(states && { states }), ...(actions?.length && { actions }) };
 }
 
 export function parsePlannedScreens(raw) {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 32) {
     throw new Error(
-      'Provide one to thirty-two planned screens ({ name, states? }) in synapse_design_discovery(stage="context") once openQuestions is empty',
+      'Provide one to thirty-two planned screens ({ name, states?, actions? }) in synapse_design_discovery(stage="context") once openQuestions is empty',
     );
   }
   const seen = new Set();

@@ -147,8 +147,8 @@ export async function writeSourceResources(library, stage) {
     join(stage, 'AI-INDEX.md'),
     index
       .replace(
-        'All paths in this page start at the bundled cobalt-reference directory. In a generated project, read registry/authoring.json again: recipe/source/README paths have been rebased to that project.',
-        'Paths in this copy start at the generated project root. Read registry/authoring.json for current local files.',
+        'All paths in this page start at the bundled cobalt-reference directory. In a generated project, use the project lookup for paths rebased to that project.',
+        'Paths in this copy start at the generated project root. Use the project lookup for current local files.',
       )
       .replaceAll('recipes/', 'src/recipes/')
       .replaceAll('components/extensions/INDEX.md', sourceDestination + '/INDEX.md'),

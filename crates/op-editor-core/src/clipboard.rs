@@ -5,6 +5,8 @@
 //! repeated paste works). Cut is atomic — a failed delete leg
 //! restores the prior clipboard so a no-op cut looks like a no-op.
 
+use std::collections::HashMap;
+
 use crate::id_allocator::{IdAllocError, IdAllocator, SequentialIdAllocator};
 use crate::node_id::NodeId;
 use crate::pen_node_ext::PenNodeExt;
@@ -41,6 +43,9 @@ impl EditorState {
             return false;
         }
         if self.delete_selected() {
+            let kept = &self.selection.set;
+            self.clipboard
+                .retain(|node| !kept.iter().any(|id| id.as_str() == node.id_str()));
             return true;
         }
         self.clipboard = saved;
@@ -100,6 +105,7 @@ impl EditorState {
             None => (None, None),
         };
         let mut new_ids: Vec<NodeId> = Vec::with_capacity(originals.len());
+        let mut copies = Vec::new();
         for original in &originals {
             // TS quirk ported verbatim (use-clipboard-shortcuts.ts:
             // 93-103): pasting a reusable component mints a Ref
@@ -122,6 +128,7 @@ impl EditorState {
                             &mut taken,
                             offset_doc_px,
                         )? {
+                            copies.push((original, minted.clone()));
                             new_ids.push(minted);
                             continue;
                         }
@@ -135,6 +142,7 @@ impl EditorState {
                 continue;
             }
             if let Some(id) = id {
+                copies.push((original, id.clone()));
                 new_ids.push(id);
             }
             if let Some(ix) = insert_index.as_mut() {
@@ -142,10 +150,51 @@ impl EditorState {
             }
         }
         if !new_ids.is_empty() {
+            retarget_cloned_navigation(children, &copies);
             *self.active_children_mut() = staged_children;
             self.selection.anchor = new_ids[0].clone();
             self.selection.set = new_ids.clone();
         }
         Ok(new_ids)
+    }
+}
+
+/// Retarget prototype navigation when its destination was copied in the same edit.
+pub(crate) fn retarget_cloned_navigation(roots: &mut [PenNode], copies: &[(&PenNode, NodeId)]) {
+    fn record(original: &PenNode, copy: &PenNode, ids: &mut HashMap<String, String>) {
+        ids.insert(original.id_str().to_owned(), copy.id_str().to_owned());
+        if let (Some(originals), Some(children)) = (original.children(), copy.children()) {
+            for (source, child) in originals.iter().zip(children) {
+                record(source, child, ids);
+            }
+        }
+    }
+    fn rewrite(node: &mut PenNode, ids: &HashMap<String, String>) {
+        if let Some(reactions) = &mut node.base_mut().reactions {
+            for action in reactions
+                .iter_mut()
+                .flat_map(|reaction| &mut reaction.actions)
+            {
+                if let Some(new) = action.destination_id.as_ref().and_then(|id| ids.get(id)) {
+                    action.destination_id = Some(new.clone());
+                }
+            }
+        }
+        if let Some(children) = node.children_mut() {
+            for child in children {
+                rewrite(child, ids);
+            }
+        }
+    }
+    let mut ids = HashMap::new();
+    for (source, id) in copies {
+        if let Some(clone) = find_node(roots, id) {
+            record(source, clone, &mut ids);
+        }
+    }
+    for (_, id) in copies {
+        if let Some(clone) = walkers::find_node_mut(roots, id) {
+            rewrite(clone, &ids);
+        }
     }
 }

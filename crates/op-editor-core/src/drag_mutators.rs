@@ -333,7 +333,7 @@ impl EditorState {
                     let Some(parent) = walkers::find_node(children, parent_id) else {
                         return false;
                     };
-                    if parent.children().is_none() {
+                    if !walkers::accepts_canvas_drop_children(children, parent) {
                         return false;
                     }
                     (

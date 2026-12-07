@@ -30,6 +30,7 @@ mod inner;
 mod measure;
 mod mount;
 mod mount_keyboard;
+mod mount_pointer;
 mod ops;
 pub(crate) mod refresh_toolbar;
 mod render_queue;

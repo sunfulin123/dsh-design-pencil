@@ -1,6 +1,7 @@
 /** Validate bounded local capture plans before opening a browser. */
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { validateLayoutRegions } from "./poc-layout-inspection.mjs";
 
 const ALLOWED_ACTIONS = new Set([
   "click",
@@ -127,8 +128,10 @@ function validateStep(step, sessionName, index) {
     )
       throw new Error("Invalid screenshot clip");
     validateFrame(step.frame);
+    validateLayoutRegions(step.layout);
     return { ...step, out: step.out.trim() };
   }
+  if (step.layout !== undefined) throw new Error("Layout checks belong on a screenshot step");
   if (step.action !== "press" && (typeof step.selector !== "string" || !step.selector.trim())) {
     throw new PocStageError(
       `Step #${index + 1} (${step.action}) in "${sessionName}" requires a non-empty CSS selector`,
@@ -191,6 +194,8 @@ export function normalizeCapturePlan(rawPlan, fallbackUrl) {
     }
     return {
       name,
+      screen: session.screen,
+      state: session.state,
       scheme: session.scheme,
       width,
       height,

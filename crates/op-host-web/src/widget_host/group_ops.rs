@@ -28,6 +28,16 @@ impl WidgetHost {
         false
     }
 
+    pub fn apply_ungroup(&mut self) -> bool {
+        let changed = self
+            .editor_state
+            .apply(op_editor_core::EditorCommand::UngroupSelected);
+        if changed {
+            self.mark_dirty();
+        }
+        changed
+    }
+
     pub fn apply_boolean_op(&mut self, op: BooleanOp) -> bool {
         self.commit_variable_row_focus_if_any();
         self.refresh_layout_scene();

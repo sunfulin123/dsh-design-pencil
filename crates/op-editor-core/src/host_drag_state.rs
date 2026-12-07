@@ -76,7 +76,7 @@ pub struct TextEditSelectionDragState {
 /// so paint can draw the rect without re-deriving the canvas→screen
 /// transform; release converts to doc space once to ask the scene which
 /// nodes overlap.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct MarqueeDragState {
     pub start_screen_x: f32,
     pub start_screen_y: f32,
@@ -87,6 +87,7 @@ pub struct MarqueeDragState {
     /// and already-selected hits stay selected (TS shift-marquee
     /// parity). Both hosts implement it this way.
     pub additive: bool,
+    pub container: Option<crate::NodeId>,
 }
 
 /// Active LayerPanel drag-to-reorder gesture.

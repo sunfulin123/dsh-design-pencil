@@ -250,10 +250,22 @@ impl WidgetHostNative {
                 viewport_height,
             );
         }
-        if let Some(hit_path) = self
+        let hit_path = self
             .layout_scene
-            .node_path_at_doc_point(doc_point, self.editor_state.viewport.zoom)
-        {
+            .node_path_at_doc_point(doc_point, self.editor_state.viewport.zoom);
+        let container = if self.editor_state.editor_ui.touch_chrome() {
+            None
+        } else {
+            hit_path.as_ref().and_then(|path| {
+                op_editor_ui::widgets::marquee_flow::marquee_container(
+                    &self.editor_state,
+                    &self.layout_scene,
+                    path,
+                    doc_point,
+                )
+            })
+        };
+        if let Some(hit_path) = hit_path.filter(|_| container.is_none()) {
             // Relative-level selection / one-step drill / drag start —
             // see `canvas_select_drag.rs`.
             let hit_path = hit_path
@@ -296,6 +308,7 @@ impl WidgetHostNative {
             current_screen_x: x,
             current_screen_y: y,
             additive: self.shift_held,
+            container,
         });
         cleared_now || blurred
     }

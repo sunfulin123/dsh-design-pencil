@@ -139,7 +139,15 @@ impl WidgetHost {
         let hit_path = self
             .layout_scene
             .node_path_at_doc_point(doc_point, self.editor_state.viewport.zoom);
-        if let Some(hit_path) = hit_path {
+        let container = hit_path.as_ref().and_then(|path| {
+            op_editor_ui::widgets::marquee_flow::marquee_container(
+                &self.editor_state,
+                &self.layout_scene,
+                path,
+                doc_point,
+            )
+        });
+        if let Some(hit_path) = hit_path.filter(|_| container.is_none()) {
             let hit_path = hit_path
                 .into_iter()
                 .map(op_editor_core::NodeId::new)
@@ -173,6 +181,7 @@ impl WidgetHost {
             current_screen_x: x,
             current_screen_y: y,
             additive: self.shift_held,
+            container,
         });
         cleared_now || rename_committed || text_edit_committed || property_focus_committed
     }

@@ -23,6 +23,43 @@ function run(script, args, cwd, extraEnv = {}) {
   })
 }
 
+test('layout evidence distinguishes a centered business container from left-aligned content and drift',
+  { skip: process.env.DSH_E2E_CHROME !== '1', timeout: 30_000 }, async context => {
+    const { chromium } = await import('playwright')
+    const { readSurfaceGeometry, surfaceFindings } = await import(new URL('poc-surface-inspection.mjs', scripts))
+    const browser = await chromium.launch({ channel: 'chrome', executablePath: process.env.CHROME_PATH })
+    context.after(() => browser.close())
+    const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
+    await page.setContent(`<style>
+      body { margin: 0 }
+      main { width: min(900px, 100%); margin-inline: auto; text-align: left }
+      header { display: flex; align-items: center; justify-content: space-between }
+      section { margin-top: 24px }
+    </style><main><header><h1>Service requests</h1><button>Create</button></header><section>Queue table</section></main>`)
+    const measure = () => readSurfaceGeometry(page, undefined, 3000)
+    const before = await measure()
+    assert.equal(before.layout.container.x, 150)
+    assert.equal(before.layout.container.width, 900)
+    assert.equal(before.layout.title.textAlign, 'left')
+    assert.equal(before.layout.title.x, before.layout.container.x)
+    const sectionGap = layout => layout.firstSection.y - (layout.title.y + layout.title.height)
+    assert.ok(sectionGap(before.layout) >= 24)
+
+    // Simulate a local stylesheet regression while retaining the reference above.
+    await page.addStyleTag({ content: 'main { margin-inline: 0; min-width: 600px } section { margin-top: 0 }' })
+    const changed = await measure()
+    assert.equal(changed.layout.container.x, 0)
+    assert.equal(changed.layout.title.textAlign, 'left')
+    assert.equal(sectionGap(before.layout) - sectionGap(changed.layout), 24)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const narrow = await measure()
+    assert.equal(narrow.layout.viewportWidth, 390)
+    assert.equal(narrow.overflowPx, 210)
+    assert.ok(surfaceFindings(narrow, { label: 'phone', width: 390, height: 844 })
+      .some(finding => finding.rule === 'horizontal-overflow'))
+  })
+
 test('HTML verifier captures real Chromium evidence and leaves visual review pending',
   { skip: process.env.DSH_E2E_CHROME !== '1', timeout: 70_000 }, async context => {
     const root = await mkdtemp(join(tmpdir(), 'synapse-html-browser-'))

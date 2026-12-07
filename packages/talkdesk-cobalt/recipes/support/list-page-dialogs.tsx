@@ -1,5 +1,6 @@
 /** List-page workflows compose editable Extensions; host callbacks own persistence. */
 import React, { useState } from 'react';
+import Button from '@talkdesk/cobalt-react-button';
 import Flex from '@talkdesk/cobalt-react-flex';
 import { Text } from '@talkdesk/cobalt-react-typography';
 import { useTheme } from '@talkdesk/cobalt-react-theme-provider';
@@ -67,7 +68,7 @@ export function ListPageDialogs({ workflow, users, onClose, onCreate, onImport }
           <Input id="create-team" isFullWidth disabled={busy} value={draft.team ?? ''} onChange={event => setDraft({ ...draft, team: event.target.value })}/>
         </FormField>
       </Flex></fieldset>
-      <button type="submit" hidden aria-hidden="true" tabIndex={-1}>Submit new user</button>
+      <div hidden><Button htmlType="submit" tabIndex={-1}>Submit new user</Button></div>
     </form> : <div data-testid="import-users-form" aria-busy={busy}>
       <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0 }}><FormField label="Users file" isRequired description="Choose a CSV file up to 5 MB.">
         <UploadFile file={file} accept=".csv" maxSizeBytes={5 * 1024 * 1024} data-qa="import-users-upload"

@@ -8,7 +8,7 @@ A date-range input that opens a Cobalt calendar popup for selecting start and en
 
 This is editable source, not an installable library. Never install `@openpencil/cobalt-extensions` or import that package name. Official `@talkdesk/*` dependencies are separate.
 
-Before reuse, read the complete implementation, types, styles and local imports listed below. Use the HTML Skill lookup command with `--id extensions.date-range-picker --read-source` to read the source closure. Copy the templates into `src/components/cobalt-extensions/`, then import using a relative path to that project-local directory and adapt the implementation there.
+Before reuse, use `--id extensions.date-range-picker --paths-only` to locate the API and read the relevant project-local implementation, types, styles and imports. Use `--read-source` only if the files are missing locally. Import and adapt the project copy under `src/components/cobalt-extensions/`.
 
 Workspace creation copies the full tree. For a standalone/existing app, run the bundled `cobalt-project.mjs copy-source --out <project>`; it copies source without installing dependencies or replacing existing files. Read the copied `dependencies.json` and add only the required official dependencies to the target app.
 

@@ -10,7 +10,7 @@ HTML 多界面导入先分析源和可达状态，再用实际交互捕获并在
 
 范围：当前 DSH Rust/WASM 引擎、Node MCP host 和浏览器设计页面，不泛化为保留的上游产品。
 
-HTML POC 开发检查优先通过 Browser Use 操作已有本地服务的可见页面，确认实际提交地址及业务内容。长页面按约 80% 视口高度重叠滚动并重新读取和截图，每个目标最多 20 张；其余范围明确标记未验证。fullPage 原图只补充根文档概览，不能展开 iframe、内部表格或虚拟列表；正式验收才构建静态交付，并复用同一次浏览器采集的交互、截图和 DOM 结果。开发报告与旧历史不能作为正式交接证据，变更后人工评审保持待确认。Cobalt 新项目支持 React Fast Refresh 和按页面延迟加载，图表依赖不进入 Users 首屏。
+HTML POC 审查先读源码和用户已有证据，按区域和状态汇总仍需页面确认的问题，在原 Preview 集中检查。Comment 证据足够时，整批改动和代码检查完成前不调用浏览器，热更新稳定后集中复测一次。Browser Use 确认实际提交地址及业务内容。长页面按约 80% 视口高度重叠滚动并重新读取和截图，每个目标最多 20 张；其余范围明确标记未验证。fullPage 原图只补充根文档概览，不能展开 iframe、内部表格或虚拟列表；主流程可点击后先打开 live Preview，由用户验收当前页面。仅在另行批准导出后构建静态交付，并复用同一次浏览器采集的交互、截图和 DOM 结果。保留原有开发服务和标签页。源码变更回到 live 验收，开发报告与旧历史不能作为静态交接证据。Cobalt 新项目支持 React Fast Refresh 和按页面延迟加载，图表依赖不进入 Users 首屏。
 
 Cobalt Workspace [阶段摘要](../../packages/talkdesk-cobalt/skill/references/cobalt-workspace/summary.md)只在编写或修改业务 JSX 时引导加载[页面编写规则](../../packages/talkdesk-cobalt/skill/references/cobalt-workspace/page-authoring.md)，其中维护组件映射、4px 间距和主题用法。交互页面按行为读取通用的操作、状态和无障碍检查；详细模式按需查阅。重复入口共用实现，以源数据为基准逐项验证，只向模型报告覆盖数量与差异。独立 HTML 使用自己的阶段摘要。
 
@@ -35,7 +35,7 @@ The Design skills require the author to identify state transitions in source des
 
 通知历史使用紧凑样例列表；顶部 Phone 预设固定为 390 × 844。ListPage 使用 AppPageHeader 和扩展 Typography page-title/body 对齐标题组和操作区，Filters 通过扩展 SidePanel 编辑草稿；BasicTable 的 minTableWidth 仅影响可滚动表格，分页始终留在受限高度和宽度内。Echart insights recipe 用 Apache echarts 6.0.0、Cobalt 控件和本地扩展源码组合日期范围、Agent 多选筛选、双轴预测线、图例与缩放；指标和筛选数据为本地示例，真实服务需要接入。AI recipe 索引包含支持源码的依赖和 CSS。Insights 使用原生 SelectionGroup 单选 Day/Week/Month，日期区域保持 8px 间距，Agent 筛选复用可搜索 MultiDropdown；普通和计数筛选 Tag 同为 small。SidePanel 使用局部 Cobalt portal，避免旧 marketplace 弹层被模态面板遮住。 Insights 标题右侧提供原生 SplitButton/Popover 导出样例摘要，以及 Ask Copilot 聊天侧栏；聊天复用 ModalPanel、ChatBubble 与固定 Textarea 输入区，Enter 发送、Shift+Enter 换行，回复仅为本地示例；Ask Copilot 以原生透明按钮置于 Export 左侧，用户消息在右侧按内容收缩并带尾随头像。
 
-风格源集中在 `packages/design-data/styles/`，新目录中的 `DESIGN.md` 在构建时自动发现，现有 id 保持兼容。`packages/talkdesk-cobalt/` 集中维护 Cobalt 本地规范、Workspace shell、升级后的 Cobalt Extensions 组件、MDX、可运行示例和 recipe。Astro 与 AI 内容包使用同一份来源；新建原型将完整组件实现、类型、样式复制到 `src/components/cobalt-extensions/`，通过相对路径导入并按需求修改源码，状态切换仍在顶部工具栏；尺寸、状态和 Feature flags 使用响应式下拉控件，提供稳定的无障碍名称与 prototype-* 定位。组件源码目录有从 MDX 和源码导出生成的 README；AI-INDEX 和只读 lookup 通过统一 registry 将需求连接到准确的 API、源码、recipe 集成说明、依赖和状态限制。完整 ListPage 使用扩展 BasicTable、SidePanel 与 marketplace Toolbar，并提供 Extensions Dialog 创建表单及 UploadFile 导入弹窗；本地创建仅内存生效，实际持久化和文件导入由宿主回调负责；脚手架项目保留检索工具、完整本地资料及调整后的路径。独立页面使用 copy-source 复制源码；禁止安装或通过包名引用 `@openpencil/cobalt-extensions`，不生成 file 依赖或别名，也不提供旧项目适配。Astro 使用左侧目录、右侧正文和顶部主题/强调色控件。安装后的 SS 使用打包快照，尚不支持远程文档实时更新。
+风格源集中在 `packages/design-data/styles/`，新目录中的 `DESIGN.md` 在构建时自动发现，现有 id 保持兼容。`packages/talkdesk-cobalt/` 集中维护 Cobalt 本地规范、Workspace shell、升级后的 Cobalt Extensions 组件、MDX、可运行示例和 recipe。Astro 与 AI 内容包使用同一份来源；新建原型将完整组件实现、类型、样式复制到 `src/components/cobalt-extensions/`，通过相对路径导入并按需求修改源码，状态切换仍在顶部工具栏；尺寸、状态和 Feature flags 使用响应式下拉控件，提供稳定的无障碍名称与 prototype-* 定位。组件源码目录有从 MDX 和源码导出生成的 README；AI-INDEX 和只读 lookup 通过统一 registry 将需求连接到准确的 API、源码、recipe 集成说明、依赖和状态限制。编写 Cobalt 业务页面前读取已绑定的 Talkdesk DESIGN、适用 recipe 的契约和项目源码、所用官方组件 API、相关 Extensions 的 API 与项目源码；审查和修订沿用已读证据，只补读缺失或变更的部分。原型以匹配的项目页面、Recipe 或 Extension 实现为起点；缺少页面参考时按项目惯例与选定的 DESIGN 校准布局，并在审查计划中记录区域用途。完整 ListPage 使用扩展 BasicTable、SidePanel 与 marketplace Toolbar，并提供 Extensions Dialog 创建表单及 UploadFile 导入弹窗；本地创建仅内存生效，实际持久化和文件导入由宿主回调负责；脚手架项目保留检索工具、完整本地资料及调整后的路径。独立页面使用 copy-source 复制源码；禁止安装或通过包名引用 `@openpencil/cobalt-extensions`，不生成 file 依赖或别名，也不提供旧项目适配。Astro 使用左侧目录、右侧正文和顶部主题/强调色控件。安装后的 SS 使用打包快照，尚不支持远程文档实时更新。 版本库保存原型项目和 DESIGN.md；工作区的 temp 保存验收数据，独立 HTML 仅在确认后导出。
 
 确认 Talkdesk Cobalt 的 Workspace HTML 原型通过内置 `cobalt-project.mjs` 工具复制固定版本官方 shell，注册自定义 Dock app 与页面；模板使用 React 18/Vite 和 pnpm，支持多个真实业务应用和顶部状态控件；顶栏控件复制固定版本 Atlas Button/frame/Tooltip 源码，由 Cobalt 管理透明色阶、字号和各交互状态，不另写控件配色覆盖；项目副本通过自有 Atlas 改版模板提供 44px 顶栏、48px Dock、主题色外壳及匹配的边框和宽度计算，居中 Dock 图标，BasicTable 与列表 recipe 使用无装饰外框、无圆角和左右贴边的表格区域。组件规范读取随工具发布的本地 `cobalt-reference`，设计契约包含在 `talkdesk-cobalt` 风格提示词中，shell 快照保持只读，适配只作用于项目副本。AI 自行安装依赖并启动、复用本任务的本地 Vite 服务，不依赖 Fill with AI、preview.json 或已配置的服务列表，编译到 `delivery/index.html` 后沿用 POC 证据与交接；独立页面和生产应用按 companion 的场景规则分流。
 
@@ -45,9 +45,7 @@ OP 设计指导采用对话、现有文档和风格目录三层上下文。新�
 只就影响设计的未知业务事实补问；模型仍需如实说明读取了哪些资料及哪些资料不可用。
 未完成的设计草稿按聊天隔离保存在工作区 `.synapse/op-design`，模型切换后可恢复。新任务的交付物放在 `.synapse/<kind>/artifacts/<业务名>-<hash>/`，评审过程等临时数据放在 `.synapse/<kind>/temp/<业务名>-<hash>/`，由宿主在 72 小时后清理。
 统一 `synapse-design` 默认跟随用户当前会话语言提问与汇报，但设计产物内的全部界面文案（含 HTML POC 原型与 `.op` 画布节点）始终默认使用英文，仅当用户明确要求使用其他语言设计（或局部编辑既有非英文设计）时才切换至该语言并启用单语种一致性与 CJK 排版规则；
-在需求上下文充分后通过固定选项顺序（`options[0]` 先做 HTML POC、`options[1]` 直接制作高保真设计）或显式结构化
-`route` 参数确认路线，并通过结构化 `styleMode`、`styleId`、`platform`、`newTask` 与 `autoContinue` 参数驱动
-风格与画布规划，不在宿主或运行时中硬编码特定自然语言词表。内置 `synapse-design-html` 作为 `synapse-design` 的内部子 Skill
+需求上下文充分后，明确的可点击原型请求直接进入 `route: "html"`，已有或指定的风格优先，无样式来源时应用目录默认项。路线含糊时才用固定选项（`options[0]` 先做 HTML POC、`options[1]` 直接制作高保真设计）确认。工具使用结构化参数，无须维护自然语言词表。内置 `synapse-design-html` 作为 `synapse-design` 的内部子 Skill
 （`user-invocable: false`，仅模型可加载而不暴露为独立斜杠命令）负责 HTML POC，使用
 `.synapse/html-design`，与可编辑设计读取同一产品风格目录。POC 交接绑定会话、任务、
 风格与文件指纹；录制完成后既支持下一轮直接用户消息确认，也支持同一轮内通过 `ask_user_question`
@@ -55,7 +53,7 @@ OP 设计指导采用对话、现有文档和风格目录三层上下文。新�
 `resolve` 进入高保真设计，无需用户额外补发单独聊天消息；缺失或变更的资料需要重新核实。插件的工具路由和记录行为需要宿主测试，
 不能以提示词代替独立模型验收。
 HTML POC 资源包含旧检查方法、可选脚本和资源清单，参考文件只按 Skill 中的条件加载表读取（每行写明可核对的条件、阶段和文件），所选行记入 `evidence-report.json` 的 `contextSelection`；必读部分是 SKILL.md 加各指南的阶段摘要（`summary.md`），完整章节按摘要链接分节读取，必读总量普通 HTML 不超过 24 KiB、Cobalt 不超过 32 KiB；旧主题库与备用配色不是
-风格来源。`synapse-design/3` 与 `synapse-design-html/3` 按编号阶段组织执行，共享引擎中立的
+风格来源。`synapse-design/3` 与 `synapse-design-html/3` 按上下文、构建和评审组织执行，共享引擎中立的
 [判断与底线规范](../../crates/op-ai-skills/skills/synapse-design-html/references/judgement.md)
 （界面类型取舍、六类内容状态、表单与下拉右侧箭头 12–16px 留白、文案；设计判断含意图回溯、组间/组内/组件内
 三级空间、同级分组标题缩进与间距一致、角标与容器边缘留白、几何与视觉对齐、风格转译；阻断性质量底线；
@@ -69,7 +67,7 @@ HTML POC 资源包含旧检查方法、可选脚本和资源清单，参考文�
 DSH 上下文阶段要求实质性需求摘要与显式页面清单（默认桌面 `1440×900`、移动端统一 `390×844`）；POC 交接拒绝任务目录内的符号链接，校验任务目录中的
 `DESIGN.md` 指纹、`evidence-report.json` 台账（含 `renderedEvidence` 截图哈希与源文件指纹；验证脚本仅排除任务输出目录下的 `review/`、`shots/` 而不跳过项目内嵌套同名目录，并按操作型界面启用 `app` 作用域过滤统计条等营销文案噪声）
 以及带页面与视口宽度的真实 PNG 截图（`capture-poc` 支持 `--steps` 在单个有界 Chromium 会话内完成多视口、交互步骤断言与多状态截图并输出分阶段耗时与 Chrome `stderr` 诊断，保持 `mobile:false` 并核对 `innerWidth === width`，避免缺少 viewport meta 时按 980px 缩放排版；若浏览器重试后仍超时失败，`verify-surface` 与台账校验支持将 `renderedEvidence` 及视觉/响应式检查如实记为 `unverified` 并附带诊断原因继续交接，而不伪造通过或阻塞卡死）；录制成功后宿主主动在右侧预览打开 HTML 原型并签发截图预览，模型须先向对话回显至少一张录制截图（`![...](<path>)`，或在无截图降级时链接原型并声明未验证状态），随后才允许弹出 `synapse-design-poc:<taskId>` 选项卡片（未录制或未回显会被策略门禁拦截）。台账的无障碍、响应式、视觉审阅与各内容状态可如实记为未验证并说明未覆盖范围，
-主要操作须标为可验证交互、视觉示意或未实现。`discovery` 各阶段与 `begin` 均返回 `rendererReadiness` 前置提示；`synapse_design_render` 仅在核实 `canvaskit-headless`/`canvaskit-editor` 真实渲染元数据后标记 `fidelity:"exact"` 并逐画板输出 `frames`。从 POC 进入高保真前须在 Stage C 确认“在已确认范围内升级”或“保真复刻”，遵循“范围保真 + 设计升级”三层规则：屏幕清单、状态范围、核心文案流程与可验证操作须保留，视觉层级、字体、间距与组件细节允许升级并记入 `designUpgrades`（`deviation:"upgrade"`，无需用户审批）。高保真发布前翻完交互目标分页并核对绑定当前截图哈希的
+主要操作须标为可验证交互、视觉示意或未实现。`discovery` 各阶段与 `begin` 均返回 `rendererReadiness` 前置提示；`synapse_design_render` 仅在核实 `canvaskit-headless`/`canvaskit-editor` 真实渲染元数据后标记 `fidelity:"exact"` 并逐画板输出 `frames`。从 POC 或参考还原时，保留页面布局、屏幕和状态范围、核心文案、流程及可验证操作。用户要求升级时，可以调整视觉层级、字体、间距与组件细节，并记入 `designUpgrades`（`deviation:"upgrade"`）。高保真发布前翻完交互目标分页并核对绑定当前截图哈希的
 评审回执：每个计划页面映射 `nodeId` 或多状态独立画板数组 `nodeIds`（禁止在 `review.screens` 重复同名页面）或省略原因；五个维度各一项检查，状态为通过、失败、未验证或不适用，
 通过须引用已评审页面内的真实节点（多屏设计须覆盖全部非省略页面，修改共享主组件后须覆盖受影响实例）和当前版本实际执行过的方法，失败阻断发布，未验证可发布但在结果中单独列出；
 主要操作分为可验证交互（须有当前版本离开起始页面、打开弹层或切换变体的原型模拟记录）、视觉示意、未实现；仅相对已确认 POC 的实质范围偏离（`substantive`）或页面省略
@@ -188,8 +186,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "639bce01-b825-4e49-8d7f-9771ab7480b3",
-  "verified_at": "2026-12-04T10:40:41.366982+00:00",
+  "task_id": "6b74d87a-30f8-4e03-96d7-6853fe81c561",
+  "verified_at": "2026-12-07T02:04:57.280156+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -199,20 +197,20 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "crates/op-editor-core/src/text_selection_summary.rs": "adb1df6ef6b63d135351fbfc3ce91f26e16e58b35ff57547f2d9bae2280f6609",
     "crates/op-editor-core/src/text_insertion.rs": "666f8cd67867e665045a403d65d7fc0353b42f62e4b733c2aa084d4c5d39ec2d",
     "crates/op-host-web/src/web_clipboard.rs": "99a5719ff1cda613df019fe36ddbb6268f6c2400ec91da6ac5923c2f140b166b",
-    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "18059b7df6889206c37ca1c07dc10bcf2c1d2e0de2f39435b7c9b6ae719e17e1",
+    "crates/op-ai-skills/skills/synapse-design/SKILL.md": "68a03874d7eca4cec87cc63f2b5a2f89fa8efb1addc36569e80ff613916f35ce",
     "crates/op-editor-core/src/prototype/graph.rs": "7351bbf8dceb35feda8f323d97e274f6ff5c7539e12774f8df0002a4b9f900e5",
     "packages/dsh-node-runtime/design-style-plan.mjs": "0cce1c3a4cb801a5a369cc5843bf6b7449b22313e6aed4bc96d60d3a1c841255",
     "packages/dsh-node-runtime/asset-tools.mjs": "0fd1fcabdc68a4f1fb628816f5a38c93f5a2052d6347b59987d0048605b1cd9b",
     "packages/dsh-node-runtime/asset-directory.mjs": "17d2e60ce7cbdf3f262a0c4009b9acf619add933e7fb47db2a0edaa37eec79e7",
     "crates/op-host-web/src/selection_push_queue.rs": "ba3cfdb9f516b8b72aa6da19a2ddedc098946ca1cc4c736d2fe2ef413bc290ca",
     "crates/op-host-web/src/vscode_bridge/selection_history.rs": "b01c377d4f0190dfed5bf430df2a6bd97d360565d20dcb3bc9f096e49047c6c6",
-    "crates/op-ai-skills/skills/synapse-design-html/SKILL.md": "0bc269657c332afd87eda2f1cdc170ace02a3359576d64c253a7cd042002dc0d",
+    "crates/op-ai-skills/skills/synapse-design-html/SKILL.md": "57e8fd560aae32f474f8c521551a611c1b518024f89c2195550c95850e0d5062",
     "crates/op-ai-skills/skills/synapse-design-html/migration-manifest.json": "6eb8c4570fbf4a69c22b596a0560ccc2ce01aa7cbf733111bdd9f1895534ad8a",
-    "crates/op-ai-skills/skills/synapse-design/review.md": "75353657e71282157fda2cdd39897e2f78b24c2b4d3c3840c184ce726b351f2a",
+    "crates/op-ai-skills/skills/synapse-design/review.md": "c1bb670175036d0c352ded0fe6691811dd855e39193f2ab564c08f2c90857a83",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/capture-poc.mjs": "32f914b3104e84b4f5ef7d867ba08d6bb61fd2bba683faff1877906e78be3426",
     "packages/dsh-node-runtime/selection-visual-evidence.mjs": "25f99b077d23174e6390fe61378ae02a384d737548739b8177cab6c0103a7f2d",
     "packages/dsh-node-runtime/device-frame.mjs": "dd38bfa8577554ad9be31ff6a4e29110d992603214be70be4b50890c64ed11ea",
-    "packages/dsh-node-runtime/draft-review-gate.mjs": "7c99e71f2464e3d61091a3e81636b95a90cf74c67ee06e2221b47a6457613ffe",
+    "packages/dsh-node-runtime/draft-review-gate.mjs": "849bfbe50e1c48220b91d5260939fc0b30db8c572bb89d9440f40f58e263cd81",
     "packages/dsh-node-runtime/poc-evidence-validator.mjs": "670ef4888077dca2a8e56c8bfc41ddde0b8ed619e0dc787286e2f48132670f4a",
     "scripts/stage-dsh-runtime.mjs": "9a6c5ae637b0ec26a7ce58743c5bcd39eda6034e2ad7174136c07cecb4243917",
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
@@ -223,25 +221,25 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/components/extensions/src/basic-table/table-layout-measure.ts": "f068186339c999ee80f4a435fea70a13bb1c9de539e5f43037c4942cc3ae6c8c",
     "packages/talkdesk-cobalt/components/extensions/src/basic-table/basic-table.module.css": "548c6bb1153e4d666fa3d83ae65faae86aee858de3f3c4c68668e146accee983",
     "packages/talkdesk-cobalt/tools/content.mjs": "d7b9c84eb1a57fdeac983af4ae1156ea5062d5c11a1eec133672458ba397aaef",
-    "packages/talkdesk-cobalt/tools/component-index.mjs": "1ee6e21def1544c27d0eb73cff59d71c43f06c9c7a1913206e6b0ffcd164d44b",
+    "packages/talkdesk-cobalt/tools/component-index.mjs": "7426b8335780f7e8e0bfeb83623ddfb90bbbbb84e2f62c44bf3e68d4ff1e91e7",
     "packages/talkdesk-cobalt/tools/cobalt-project.mjs": "0afca37fe5afeb903689c081fccda510eaf4101a452bb00703c1df0277ddd289",
     "packages/talkdesk-cobalt/site/src/layouts/Page.astro": "39dbea09c84b7c947d837072632f8fcee3f3b38dcb1aae05ab3fe09db5064988",
     "packages/talkdesk-cobalt/site/src/scripts/docs-shell.ts": "699079dd1436cb79f32895a5da0b0ad28d4da17add6e762b01b820e7c57917bc",
-    "packages/talkdesk-cobalt/test/export.test.mjs": "c89182916287b6080ec99bc07050a3f9c70abf539ddf461904b9320e4e5e3f5f",
+    "packages/talkdesk-cobalt/test/export.test.mjs": "79a794f5e59e2a6e1510c09e5ad336f7b5e612bca75d1bcca53bf2e3ff7174e9",
     "packages/talkdesk-cobalt/test/site-browser.test.mjs": "76f88c5ef9e1ec166a0f6d08404ecc397ef9e1e2082193d56a3ba63469d7c861",
-    "packages/talkdesk-cobalt/tools/authoring-index.mjs": "2f8914dc7fffa90d2da6188c3a6bfb180d469dd700a5ed04f9e4afc920ec5f6d",
-    "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "e0851b36e8c8b10a1bbe6e1548c4aaeecdac9535e054869262b05eeadde407ee",
+    "packages/talkdesk-cobalt/tools/authoring-index.mjs": "8791bcf5a6ea7430ae4ddd75eb03a0ee46c517f7a79876523405d8801dbc108f",
+    "packages/talkdesk-cobalt/tools/cobalt-lookup.mjs": "5592e9dabdd03ebbe260e6a2417d271416b4bd78f2fd55ceefa2ecaf0f93f3f3",
     "packages/talkdesk-cobalt/recipes/catalog.json": "0de0b2a9f833412747c5cb2a8ff251878a7fb612e95c22472a0e46d4cb8fc030",
-    "packages/talkdesk-cobalt/recipes/list-page.tsx": "6b20341a78b8371b500d486bd738fe654f3d73727fca488230b7937cea473586",
+    "packages/talkdesk-cobalt/recipes/list-page.tsx": "cf00aa27656fed27a9fce895af0f5c7a3a4627acb8f6b8941e2042813aafb080",
     "packages/talkdesk-cobalt/recipes/list-page-data.ts": "f5c55bdece74fb250ae7d29f120d0b0e5c147ac0f0b54ccd3593c337b2b75343",
-    "packages/talkdesk-cobalt/skill/references/cobalt/INDEX.md": "a415d2098d08adc112dec61eb6a5f7d372b14b25b894627219193c713a79c7c5",
-    "packages/talkdesk-cobalt/tools/cobalt-source-templates.mjs": "5df71ea6d76e40cc59a51ba2baaddab43efcb035342fc9b5e1644212760b513f",
-    "packages/talkdesk-cobalt/recipes/support/list-page-dialogs.tsx": "05fad0774d1ef661b216bf83536cc58217bd8f2beefb782874c54ff877f230a0",
+    "packages/talkdesk-cobalt/skill/references/cobalt/INDEX.md": "f0e950b20961a7a2bc1cd86b0e9e308a607b8388e68d71f40b7cb5b4d9d937eb",
+    "packages/talkdesk-cobalt/tools/cobalt-source-templates.mjs": "51409d35d073114a9f029eb4f720e46d5cd7a07cf5808d065139164b0dfc706a",
+    "packages/talkdesk-cobalt/recipes/support/list-page-dialogs.tsx": "be56e03fb87d62feb05c7ed542ad5bbaf72ef0fb4d11291dd61549e4568bf79c",
     "packages/talkdesk-cobalt/recipes/support/list-user-fields.tsx": "21838a42f97e6582831103d8edcbf57c649b1ca6827c648181b51eb8c79b69b6",
     "packages/talkdesk-cobalt/components/extensions/src/dialog/dialog.tsx": "853ef3df233c1c0144b56ad7b4f778c3bd552b289366e7ddaf693acf9d5731c1",
     "packages/talkdesk-cobalt/components/extensions/src/dropdown/dropdown.tsx": "82538bc740c9e856bdb684f5e7f17832ee6b0d0ff5005b0621ca579157a78bce",
     "packages/talkdesk-cobalt/components/extensions/src/upload-file/upload-file.tsx": "fa941f2220bd5234f6b93fb5cbc49eb9964b8a0700ec83f904b48f2472b53432",
-    "packages/talkdesk-cobalt/test/list-dialogs-browser.test.mjs": "7ca21cf570b0aee36f9242cc04d273364505fd8a85d5091271daada9fb70a8d6",
+    "packages/talkdesk-cobalt/test/list-dialogs-browser.test.mjs": "c1e8292327e326fde955f4936d5423cc15c4bf0209a1bd13462144bb20c7e52e",
     "packages/html-prototype-review/README.md": "a0fb4dae3fd8365ee693cc54c8934825040825f5000ae0a0000bb59354fed548",
     "packages/html-prototype-review/scripts/prepare-html-review.mjs": "09efdc25d3a7f44d74e32b1aab9651f1b21cbeadf5975e67974af6a00a5610ae",
     "packages/html-prototype-review/scripts/html-review/review.js": "14f546e4facb31f548bf526bb80850a860171e45b63f22706ea7a17e6caf9fff",
@@ -273,19 +271,19 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/content/components/extensions/timezonedropdown.mdx": "f316d12e54dfe896e2170471734b951902b4ea3188a12ef49e7a4145ca5c0a96",
     "packages/talkdesk-cobalt/recipes/support/filter-button.tsx": "c62bb83168efb253664d55e044479df56daaeeff4db0ff2926f460d0c0e4af42",
     "packages/talkdesk-cobalt/recipes/support/insights-chart.tsx": "26856c854ea12d13609c432a7996cb94e6cde63aa13ab509e46571ac42bc1ff0",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "0fbb8ba3d26562b0352b7c7ee5d48a9e0dc228a3cfcfe3d0403d31b8f259fcd1",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/review-poc.mjs": "014a739aef0b4da062ceab3fb065cedc03742b899c5fb2bb985548680850c26f",
     "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-browser-actions.mjs": "1433ae1a1abd96041355621e4a77754008e130c11ff21afc4b12c5536378e66f",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "b1a211b156d570fbfc7826b047fa49be67744ab65cac6bb2adc8de1fb4150f0c",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "53b33c927428dfa251ad8e974443fbc864eb76797170e4b1175ec4da0da3eddf",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "272e947e882f5503e27e12cc7df53b7c4f22d1cb24114a209b548b0544746dc9",
-    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "f29c2dd4d11a880ce2aaa97260d3aa1b9197a943765feb0713dd723fe222f5d7",
-    "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "6888a4d7073d871e052f9b562898adb01db421de908d6e1e3af4e7fee128a8bb",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-capture-plan.mjs": "0578f29e6ea7f19832eec0d46b11d946e752e7342c0b26d75513f56db415f782",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-review-evidence.mjs": "fe734af6340be61e23fc9ed862b756f11b08872c214ac8ad9c0a7721c5099d87",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-source-inventory.mjs": "14147598bf221a37c4f06d3b9e4d4f9ea5dfecdd4b5cec230fc60b09ef358402",
+    "crates/op-ai-skills/skills/synapse-design-html/scripts/poc-surface-inspection.mjs": "6378cc9f76d97e0194bd0ca0e13cb304ed12a029d9a7e75e673217153c6988be",
+    "packages/dsh-node-runtime/poc-review-workflow.test.mjs": "cef634ba44dccb1adcde15619178d95d0717107231a5cb4d26f80b770df9e9b5",
     "packages/talkdesk-cobalt/templates/project/app.tsx": "e5371b421e92d3427170b7bed6ffdb9d63a133bdbdbb43cd1e179a49e0b297ac",
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Record the Workspace template edit boundary and the conditional Copilot state on direct and reviewed boards.",
-  "evidence": "Workspace template and Copilot tests exercise both states and the runtime's model guidance identifies editable secondary text and slot dimensions."
+  "reason": "Verify the live-first prototype and Cobalt review contracts against the final release source.",
+  "evidence": "Compared the full source replay to the publication checkout and ran the bundled Node runtime and Skill checks."
 }
 ```
 

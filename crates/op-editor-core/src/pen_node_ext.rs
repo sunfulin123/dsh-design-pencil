@@ -65,6 +65,20 @@ pub trait PenNodeExt {
     /// Overwrite the variant's height with a literal pixel number.
     fn set_height_px(&mut self, h: f64);
 
+    /// Managed Workspace chrome is locked by default, including older documents without a lock bit.
+    fn is_workspace_chrome(&self) -> bool {
+        matches!(
+            self.base().role.as_deref(),
+            Some("cobalt-workspace-shell" | "cobalt-workspace-rim")
+        )
+    }
+
+    fn canvas_locked(&self) -> bool {
+        self.base()
+            .locked
+            .unwrap_or_else(|| self.is_workspace_chrome())
+    }
+
     /// Stable string id (from `base`).
     fn id_str(&self) -> &str {
         &self.base().id

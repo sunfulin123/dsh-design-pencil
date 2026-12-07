@@ -105,8 +105,8 @@ export function checkEvidenceLedger(report, reportDir) {
   if (report.contextSelection !== undefined) {
     const rows = report.contextSelection;
     const valid = Array.isArray(rows) && rows.every(item => isObj(item) && nonEmptyText(item.row)
-      && ['B', 'C', 'D'].includes(item.stage) && Array.isArray(item.files) && item.files.every(nonEmptyText));
-    if (!valid) errors.push('contextSelection must list applied loading-table rows as {row, stage: "B"|"C"|"D", files: [paths]}');
+      && ['B', 'C', 'build', 'D'].includes(item.stage) && Array.isArray(item.files) && item.files.every(nonEmptyText));
+    if (!valid) errors.push('contextSelection must list applied loading-table rows as {row, stage: "B"|"build"|"D", files: [paths]}');
   }
 
   return errors;

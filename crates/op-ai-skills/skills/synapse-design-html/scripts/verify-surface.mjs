@@ -88,8 +88,11 @@ async function main() {
       process.exit(1);
     }
     const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    const reportDir = path.dirname(reportPath);
+    const styleRoot = fs.existsSync(path.join(reportDir, "style-context.json"))
+      ? reportDir : report.sourceTarget ?? reportDir;
     const errors = [
-      ...checkStyleContext(path.dirname(reportPath)).map(finding => finding.message),
+      ...checkStyleContext(styleRoot).map(finding => finding.message),
       ...checkEvidenceLedger(report, path.dirname(reportPath)),
     ];
     if (errors.length) {

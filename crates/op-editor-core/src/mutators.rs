@@ -95,7 +95,10 @@ impl EditorState {
             return true;
         }
         if let Some(node) = find_node(self.active_children(), id) {
-            return node_editable(node);
+            let roots = self.active_children();
+            return node_editable(node)
+                && !walkers::canvas_node_locked(roots, node)
+                && !locked_workspace_ancestor(roots, roots, id);
         }
         let Some((ref_id, _child_id)) =
             crate::instance_override::split_instance_child_anchor(id, &self.doc)
@@ -104,7 +107,9 @@ impl EditorState {
         };
         find_node(self.active_children(), &ref_id)
             .filter(|node| matches!(node, PenNode::Ref(_)))
-            .is_some_and(node_editable)
+            .is_some_and(|node| {
+                node_editable(node) && !walkers::canvas_node_locked(self.active_children(), node)
+            })
     }
 
     /// Tree-op gate (delete / drag / reorder): nothing in the
@@ -118,7 +123,10 @@ impl EditorState {
     /// every-descendant-visible rule made every imported frame
     /// permanently undeletable and immovable.
     pub fn is_subtree_unlocked(&self, id: &NodeId) -> bool {
-        find_node(self.active_children(), id).is_some_and(subtree_unlocked)
+        let roots = self.active_children();
+        find_node(roots, id)
+            .is_some_and(|node| !walkers::canvas_node_locked(roots, node) && subtree_unlocked(node))
+            && !locked_workspace_ancestor(roots, roots, id)
     }
 
     /// Largest editor-minted `n{N}` id suffix anywhere in the
@@ -218,11 +226,14 @@ impl EditorState {
 
     /// Toggle the `locked` flag on the node. True on success.
     pub fn toggle_node_locked(&mut self, id: &NodeId) -> bool {
-        let Some(node) = find_node_mut(self.active_children_mut(), id) else {
+        let roots = self.active_children();
+        let Some(node) = find_node(roots, id) else {
             return false;
         };
-        let base = node.base_mut();
-        base.locked = Some(!base.locked.unwrap_or(false));
+        let next = !walkers::canvas_node_locked(roots, node);
+        if let Some(node) = find_node_mut(self.active_children_mut(), id) {
+            node.base_mut().locked = Some(next);
+        }
         true
     }
 
@@ -432,6 +443,7 @@ impl EditorState {
         let targets = self.selection.set.clone();
         let mut staged_children = self.active_children().to_vec();
         let mut new_ids: Vec<NodeId> = Vec::with_capacity(targets.len());
+        let mut copies = Vec::with_capacity(targets.len());
         for target in &targets {
             if let Some(new_id) = duplicate_in_children_with_allocator(
                 &mut staged_children,
@@ -440,12 +452,16 @@ impl EditorState {
                 &mut taken,
                 offset_doc_px,
             )? {
+                if let Some(source) = find_node(self.active_children(), target) {
+                    copies.push((source, new_id.clone()));
+                }
                 new_ids.push(new_id);
             }
         }
         if new_ids.is_empty() {
             return Ok(None);
         }
+        crate::clipboard::retarget_cloned_navigation(&mut staged_children, &copies);
         *self.active_children_mut() = staged_children;
         self.selection.anchor = new_ids.last().cloned().unwrap();
         self.selection.set = new_ids;
@@ -605,12 +621,25 @@ impl From<EditorStateInvariant> for String {
 /// True when a node is editable — not hidden, not locked.
 fn node_editable(node: &PenNode) -> bool {
     let base = node.base();
-    base.visible.unwrap_or(true) && !base.locked.unwrap_or(false)
+    base.visible.unwrap_or(true) && !node.canvas_locked()
+}
+
+fn locked_workspace_ancestor(roots: &[PenNode], nodes: &[PenNode], id: &NodeId) -> bool {
+    nodes.iter().any(|node| {
+        let Some(children) = node.children() else {
+            return false;
+        };
+        if walkers::workspace_chrome(roots, node) && walkers::canvas_node_locked(roots, node) {
+            find_node(children, id).is_some()
+        } else {
+            locked_workspace_ancestor(roots, children, id)
+        }
+    })
 }
 
 /// True when neither `node` nor any descendant is locked.
 fn subtree_unlocked(node: &PenNode) -> bool {
-    if node.base().locked.unwrap_or(false) {
+    if node.canvas_locked() {
         return false;
     }
     match node.children() {

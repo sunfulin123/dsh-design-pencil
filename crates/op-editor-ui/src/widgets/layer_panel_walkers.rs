@@ -101,6 +101,7 @@ pub(super) fn apply_layer_rename(items: &mut [LayerItem], rename: &RenameView<'_
 /// set — which changes the flattened row STRUCTURE — is threaded here.
 pub(super) struct WalkCx<'a> {
     pub ui: &'a EditorUiState,
+    roots: &'a [PenNode],
 }
 
 impl<'a> WalkCx<'a> {
@@ -108,6 +109,7 @@ impl<'a> WalkCx<'a> {
     pub(super) fn from_state(state: &'a EditorState) -> Self {
         Self {
             ui: &state.editor_ui,
+            roots: state.active_children(),
         }
     }
 }
@@ -137,7 +139,7 @@ fn item_for(node: &PenNode, cx: &WalkCx<'_>, depth: usize) -> LayerItem {
         depth,
         has_children,
         hidden: base.visible == Some(false),
-        locked: base.locked.unwrap_or(false),
+        locked: op_editor_core::walkers::canvas_node_locked(cx.roots, node),
         collapsed: cx.ui.collapsed_layers.contains(&canon),
         // Reparent-into drop targets match TS CONTAINER_TYPES
         // (layer-panel.tsx:14 — frame/group/rectangle/ref).

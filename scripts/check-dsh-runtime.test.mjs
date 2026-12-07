@@ -66,7 +66,8 @@ test('runtime release has no native build or Agent SDK installation', async () =
   const workflow = await releaseWorkflow()
   const steps = workflow.jobs.runtime.steps
   assert.equal(workflow.jobs.runtime['runs-on'], 'ubuntu-24.04')
-  assert.equal(workflow.env.OPENPENCIL_DSH_RUNTIME_VERSION, '0.8.5-synapse.23')
+  const runtimePackage = JSON.parse(await readFile(new URL('../packages/dsh-node-runtime/package.json', import.meta.url), 'utf8'))
+  assert.equal(workflow.env.OPENPENCIL_DSH_RUNTIME_VERSION, runtimePackage.version)
   assert.ok(steps.some(step => step.run === 'bash packages/dsh-node-runtime/build-engine.sh'))
   assert.ok(steps.some(step => step.run === 'bash packages/dsh-node-runtime/build-web.sh'))
   const install = steps.find(step => step.name === 'Install locked runtime dependencies')

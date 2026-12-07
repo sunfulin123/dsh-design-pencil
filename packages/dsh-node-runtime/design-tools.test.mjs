@@ -161,6 +161,30 @@ test('sandboxed design reports a non-container parent without changing the docum
   } finally { engine.close() }
 })
 
+test('a mixed insert batch keeps new detail screens at the root and controls in their existing container', () => {
+  const engine = new EngineSession({ version: '0.8.5', children: [
+    { type: 'frame', id: 'home', width: 400, height: 300, children: [
+      { type: 'frame', id: 'content', width: 300, height: 200 },
+    ] },
+  ] })
+  try {
+    const result = call(engine, 'batch_design', { script: [
+      'I(null, {type:"frame",name:"Detail",x:500,width:400,height:300});',
+      'I("content", {type:"text",name:"Open detail",content:"Open detail",width:120,height:44});',
+    ].join('\n') })
+    const [detail, control] = result.results.map(item => item.nodeId)
+    const { children: roots } = engine.snapshot().document
+    assert.equal(roots[1]?.id, detail)
+    assert.equal(roots[0].children[0].children[0].id, control)
+    call(engine, 'set_reactions', { nodeId: control, reactions: [
+      { trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: detail, navigation: 'NAVIGATE' }] },
+    ] })
+    assert.equal(call(engine, 'simulate_prototype', {
+      startNodeId: 'home', steps: [{ type: 'click', nodeId: control }],
+    }).currentScreenId, detail)
+  } finally { engine.close() }
+})
+
 test('prototype simulation applies camelCase click targets and rejects targetless clicks', () => {
   const engine = new EngineSession({ version: '0.8.5', children: [
     { type: 'frame', id: 'home', width: 400, height: 300, children: [

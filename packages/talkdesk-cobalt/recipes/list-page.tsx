@@ -233,7 +233,7 @@ export default function ListPage({
   ];
 
   return (
-    <AppPage>
+    <AppPage data-qa="recipe-list-page">
       <span
         id="list-users-search-label"
         style={{

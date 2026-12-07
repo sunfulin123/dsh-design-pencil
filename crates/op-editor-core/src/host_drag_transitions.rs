@@ -19,8 +19,8 @@ const CANVAS_DOUBLE_CLICK_MS: u64 = 400;
 pub struct CanvasPressResolve {
     /// Depth-resolved targets for the current entered-container scope.
     pub targets: CanvasDepthTargets,
-    /// Node the press actually selects — normally `targets.primary`,
-    /// but the deepest node when it is already the crop selection.
+    /// Node the press targets. Dragging inside a selected group uses the
+    /// selected layer under the pointer, including hits on its children.
     pub primary: NodeId,
     /// Second press inside the double-click window over the same
     /// deepest geometry.
@@ -65,7 +65,16 @@ pub fn resolve_canvas_press(
     let selected_crop_is_deepest = deepest == state.selection.anchor
         && state.selection_count() == 1
         && state.can_edit_selected_image_crop();
-    let primary = deepest;
+    let primary = if !shift_held && state.selection_count() > 1 {
+        hit_path
+            .iter()
+            .rev()
+            .find(|id| state.is_selected(id))
+            .cloned()
+            .unwrap_or(deepest)
+    } else {
+        deepest
+    };
     Some(CanvasPressResolve {
         targets,
         primary,
@@ -128,6 +137,9 @@ pub fn apply_canvas_press_selection(
         let already_in_set = state.is_selected(&target);
         if !already_in_set || state.selection_count() == 1 {
             state.set_single_selection(target.clone());
+        } else {
+            // Keep the selection while using the layer grabbed by the pointer for the shared drop.
+            state.selection.anchor = target.clone();
         }
         true
     };
@@ -229,7 +241,45 @@ pub fn activate_node_drag_with_allocator(
 mod tests {
     use super::*;
     use crate::id_allocator::{NamespacedIdAllocator, PeerNamespace};
-    use crate::test_support::{rect, state_with};
+    use crate::test_support::{frame, rect, state_with};
+
+    #[test]
+    fn pressing_a_child_of_a_selected_frame_keeps_the_multi_selection() {
+        let mut state = state_with(vec![
+            frame(
+                "tab",
+                "Tab",
+                0.0,
+                0.0,
+                100.0,
+                40.0,
+                vec![rect("label", "Label", 0.0, 0.0, 100.0, 40.0)],
+            ),
+            rect("peer", "Other tab", 120.0, 0.0, 100.0, 40.0),
+        ]);
+        let tab = NodeId::new("tab");
+        let peer = NodeId::new("peer");
+        let label = NodeId::new("label");
+        state.set_single_selection(tab.clone());
+        state.toggle_selection(peer.clone());
+
+        let hit_path = [tab.clone(), label.clone()];
+        let press = resolve_canvas_press(&mut state, &hit_path, 100, false).unwrap();
+        assert!(apply_canvas_press_selection(
+            &mut state,
+            press.primary,
+            false,
+            &hit_path
+        ));
+        assert_eq!(state.selection.anchor, tab);
+        assert_eq!(state.selection.set, vec![tab, peer]);
+        assert_eq!(
+            resolve_canvas_press(&mut state, &hit_path, 200, true)
+                .unwrap()
+                .primary,
+            label
+        );
+    }
 
     #[test]
     fn allocator_aware_alt_drag_uses_session_namespace() {

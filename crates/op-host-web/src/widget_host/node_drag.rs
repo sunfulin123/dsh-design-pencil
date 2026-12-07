@@ -31,6 +31,14 @@ pub(in crate::widget_host) struct NodeDragState {
 }
 
 impl WidgetHost {
+    pub(crate) fn node_drag_armed(&self) -> bool {
+        self.node_drag.is_some()
+    }
+
+    pub(crate) fn node_drag_preview_active(&self) -> bool {
+        self.node_drag.is_some_and(|drag| drag.moved)
+    }
+
     /// Resolve a canvas press from the rendered root-to-deepest hit
     /// path. Plain click selects the solid-outline primary; a second
     /// press inside 400 ms drills exactly one level to the direct child
@@ -298,6 +306,15 @@ impl WidgetHost {
             // `should_commit_drop` rather than from whether the tree
             // actually changed.
             let _ = self.commit_node_drag(&drag);
+        } else {
+            let anchor = self.editor_state.selection.anchor.clone();
+            if drag_flow::keep_selection_inside_clip(
+                &mut self.editor_state,
+                &self.layout_scene,
+                std::slice::from_ref(&anchor),
+            ) {
+                self.scene_cache.invalidate();
+            }
         }
         self.option_drag_source_ids.clear();
         self.mark_dirty();

@@ -82,7 +82,33 @@ const geometryExpression = `(() => {
               }
             }
             const brokenHidden=[...document.querySelectorAll('[hidden]')].filter(el=>getComputedStyle(el).display!=='none').length;
-            return { overflowPx, brokenImgs, smallBorderedPills, selectChevronIssues, brokenHidden };
+            const firstVisible = (root, selector) => [...root.querySelectorAll(selector)].find(el => {
+              const bounds = el.getBoundingClientRect();
+              return bounds.width > 0 && bounds.height > 0 && painted(el);
+            });
+            const container = firstVisible(document, '[data-qa="recipe-list-page"]')
+              ?? firstVisible(document, 'main, [role="main"]');
+            const measure = el => {
+              if (!el) return null;
+              const rect = el.getBoundingClientRect();
+              const style = getComputedStyle(el);
+              const px = value => Math.round(value * 10) / 10;
+              return {
+                x: px(rect.left), y: px(rect.top), width: px(rect.width), height: px(rect.height),
+                paddingLeft: style.paddingLeft, paddingRight: style.paddingRight,
+                textAlign: style.textAlign, fontSize: style.fontSize, lineHeight: style.lineHeight,
+                overflowX: style.overflowX, scrollWidth: el.scrollWidth,
+              };
+            };
+            const layout = container && {
+              viewportWidth: document.documentElement.clientWidth,
+              container: measure(container),
+              title: measure(firstVisible(container, 'h1, [role="heading"][aria-level="1"]')),
+              firstAction: measure(firstVisible(container, 'header button, [role="toolbar"] button')
+                ?? firstVisible(container, 'button')),
+              firstSection: measure(firstVisible(container, 'section, table, [role="table"], [role="grid"]')),
+            };
+            return { overflowPx, brokenImgs, smallBorderedPills, selectChevronIssues, brokenHidden, layout };
           })()`;
 export async function readSurfaceGeometry(page, frame, timeoutMs) {
   return page.evaluate(frameExpression(frame, geometryExpression), {
@@ -220,6 +246,7 @@ export async function inspectCaptureSurface(
     }
   }
   const findings = [];
+  const layout = [];
   for (const frame of frames) {
     await waitForPaintedResources(
       page,
@@ -232,6 +259,7 @@ export async function inspectCaptureSurface(
       Math.max(100, deadline - Date.now()),
     );
     if (!geom) throw new Error("DOM surface inspection failed");
+    if (geom.layout) layout.push({ frame, ...geom.layout });
     findings.push(
       ...surfaceFindings(
         geom,
@@ -244,7 +272,7 @@ export async function inspectCaptureSurface(
       ),
     );
   }
-  return { documents: frames.length, findings };
+  return { documents: frames.length, findings, layout };
 }
 
 /** Collapse repeated observations, retaining separate targets, sessions/frames and messages. */

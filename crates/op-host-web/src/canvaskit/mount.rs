@@ -13,8 +13,7 @@ use super::inner::{
 /// See [`super::mount_ck`] — the `#[wasm_bindgen]` export delegates here.
 pub(super) async fn mount_ck(canvas_id: String) -> Result<(), JsValue> {
     use crate::listener::{add_listener, now_ms_perf, now_unix_secs, Listener};
-    use std::cell::RefCell;
-    use std::rc::Rc;
+    use std::{cell::RefCell, rc::Rc};
     use wasm_bindgen::JsCast;
     use web_sys::{MouseEvent, WheelEvent};
 
@@ -434,6 +433,10 @@ pub(super) async fn mount_ck(canvas_id: String) -> Result<(), JsValue> {
                     b.host.set_clocks(now_ms_perf(), now_unix_secs());
                     let (x, y) =
                         b.event_offset_to_logical(evt.offset_x() as f32, evt.offset_y() as f32);
+                    let (w, h) = b.backend.logical_size();
+                    if b.host.node_drag_armed() && (x < 0.0 || y < 0.0 || x >= w || y >= h) {
+                        return;
+                    }
                     if b.host.apply_cursor_move(x, y) {
                         crate::repaint_coalescer::request();
                     }
@@ -446,37 +449,7 @@ pub(super) async fn mount_ck(canvas_id: String) -> Result<(), JsValue> {
             },
         )?;
     }
-    // Window-level mouseup → release. A text selection or canvas drag can
-    // leave the canvas before the button is released; listening only on the
-    // canvas would strand the drag state until a later in-canvas mouseup.
-    {
-        let inner = inner.clone();
-        add_listener::<MouseEvent, _, _>(&win_target, "mouseup", &mut listeners, move |evt| {
-            if evt.button() != 0 && evt.button() != 1 {
-                return;
-            }
-            if evt.button() == 1 {
-                evt.prevent_default();
-            }
-            let Ok(mut b) = inner.try_borrow_mut() else {
-                return;
-            };
-            b.host.set_modifier_shift(evt.shift_key());
-            b.host.set_modifier_alt(evt.alt_key());
-            b.host.set_clocks(now_ms_perf(), now_unix_secs());
-            let (w, h) = b.backend.logical_size();
-            let was_middle = evt.button() == 1;
-            if b.host.apply_release_with_viewport(w, h) {
-                crate::repaint_coalescer::request();
-            }
-            if was_middle {
-                b.host.set_space_pan(false);
-            }
-            drop(b);
-            crate::live_sync_glue::flush_selection_if_changed(&inner);
-            crate::live_sync_glue::flush_document_if_changed(&inner);
-        })?;
-    }
+    super::mount_pointer::register_pointer_release(&inner, &canvas, &win_target, &mut listeners)?;
     // wheel → pan / zoom
     {
         let inner = inner.clone();

@@ -12,7 +12,7 @@ function isPocTaskOutputDir(dir) {
 function taskArtifactDirs(targetRoot, outDir) {
   const bases = [];
   if (outDir) bases.push(path.resolve(outDir));
-  else if (targetRoot && isPocTaskOutputDir(targetRoot)) bases.push(targetRoot);
+  if (targetRoot && isPocTaskOutputDir(targetRoot)) bases.push(targetRoot);
   return new Set(
     bases.flatMap((base) => {
       const aliases = fs.existsSync(base) ? [base, fs.realpathSync(base)] : [base];
@@ -104,7 +104,12 @@ export function collectEvidenceFiles(target, outDir) {
     ...(fs.existsSync(output) ? [fs.realpathSync(output)] : []),
   ]);
   const ignored = new Set(["node_modules", ".git", ".next", "dist", "build", "__pycache__"]);
-  const excluded = new Set(["evidence-report.json", "style-context.json", "baseline.json"]);
+  const source = path.resolve(target);
+  if (isPocTaskOutputDir(source)) {
+    outputAliases.add(source);
+    outputAliases.add(fs.realpathSync(source));
+  }
+  const excluded = new Set(["evidence-report.json", "style-context.json", "prototype-authoring.json", "baseline.json"]);
   const excludedArtifactDirs = taskArtifactDirs(path.resolve(target), output);
   const files = [];
   function visit(current) {

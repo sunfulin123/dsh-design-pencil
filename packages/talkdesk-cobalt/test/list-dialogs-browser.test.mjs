@@ -23,7 +23,7 @@ test('ListPage creates users and prepares CSV imports through Extensions dialogs
  await create.getByRole('textbox',{name:'Team',exact:true}).fill('Support');
  await create.getByLabel('Role',{exact:true}).click();
  await page.locator('[data-qa="create-role-option-Supervisor"]').click();
- await create.getByRole('button',{name:'Create user',exact:true}).click();await create.waitFor({state:'hidden'});
+ await create.getByRole('textbox',{name:'Team',exact:true}).press('Enter');await create.waitFor({state:'hidden'});
  await page.getByRole('status').getByText('Created Taylor Sample.',{exact:true}).waitFor();
  await page.getByRole('searchbox',{name:'Search users',exact:true}).fill('taylor.sample@example.com');
  await page.getByRole('link',{name:'Taylor Sample',exact:true}).waitFor();
