@@ -37,7 +37,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
     const path = join(runtime, file)
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, file === 'package.json' ? JSON.stringify({
-      name: '@sunfulin123/dsh-design-pencil-runtime', version: '0.8.5-synapse.24',
+      name: '@sunfulin123/dsh-design-pencil-runtime', version: '0.8.5-synapse.25',
       type: 'commonjs', engines: { node: '>=24' },
       dependencies: { 'quickjs-emscripten-core': '0.32.0', '@jitl/quickjs-wasmfile-release-sync': '0.32.0' },
     }) : file)
@@ -56,7 +56,7 @@ test('stages only the Node/WASM runtime and required browser assets', async cont
   assert.equal(manifest.entrypoint, 'cli.mjs')
   assert.ok(manifest.files['offline-cli.mjs'])
   assert.equal(manifest.node, '>=24')
-  assert.equal(manifest.openPencilVersion, '0.8.5-synapse.24')
+  assert.equal(manifest.openPencilVersion, '0.8.5-synapse.25')
   assert.ok(manifest.files['wasm/op_dsh_engine_bg.wasm'])
   assert.equal(manifest.files['wasm/design-skill.md'], undefined, 'the runtime ships no skill; SS owns the guidance')
   assert.ok(manifest.files['color-sampler.mjs'])

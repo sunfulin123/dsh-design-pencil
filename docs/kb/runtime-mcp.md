@@ -192,8 +192,8 @@ Design workflow gates and model-facing stage text, including discovery entry, st
 {
   "version": 1,
   "status": "verified",
-  "task_id": "73b82382-8294-48b2-861d-89850355800d",
-  "verified_at": "2026-12-03T04:14:34.808750+00:00",
+  "task_id": "f66f2323-3581-4a4c-a5d2-30149fcc3a7e",
+  "verified_at": "2026-12-07T08:40:28.930715+00:00",
   "sources": {
     "packages/dsh-node-runtime/headless-renderer.mjs": "60750070ecd164d232417acc47c9d6ef5cbef16e022547aadf762fb59956fd76",
     "packages/dsh-node-runtime/headless-renderer.test.mjs": "a15a19e97cf7afa781615a4869a2d482af8e4caf893422cb86604ac3e7eabeaa",
@@ -211,7 +211,7 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "packages/dsh-node-runtime/quickjs-script-sandbox.mjs": "1012ea01eb238e74858f867ecdca50e1ff75299a1f6d03d80c1c3df4508cdd96",
     "packages/dsh-node-runtime/script-expansion.test.mjs": "54ffbc142a37c8631733cd847b182130452a78001ee678be5c0ce9ff0fcb3685",
     "crates/op-design-lint/src/detectors/widget_a11y.rs": "2adc20f6bc58b4420b303241e297b4af21162ad9ccec7b7c7487a7223844cca0",
-    "packages/bun.lock": "dc709bcea689fbc214e4516d230ac543e5b40bfa46215a181a5ed4412b1e3101",
+    "packages/bun.lock": "05f6f5ad382317c06c1d42b3192dddfda3d6ed432ba7deb2145ee64e4d0c6231",
     "packages/dsh-node-runtime/selection-text-context.mjs": "d25443a5ba4ddc044de587272ed7f8e348f02d1f81ad9d5cd09c399f0fa13314",
     "packages/dsh-node-runtime/selection-text-context.test.mjs": "fadf9278e702f359bd366e9ae17f8f776a3f25ff0bd135e2f3fd8a4232915862",
     "crates/op-mcp/src/text_design_tools.rs": "39a5c1850bf046f9b43ca8824e8f0e9db7abe711735ecdce49fc9531e6ae4b40",
@@ -286,7 +286,7 @@ Design workflow gates and model-facing stage text, including discovery entry, st
     "packages/design-data/tools/catalog.mjs": "f425a059eb255b857eb94ac0dd3cf0b55b207d436367abd6938add949485b9b3",
     "packages/design-data/styles/talkdesk-cobalt/DESIGN.md": "de4254e5f0c3f29776a910907ef2365f1f0f3f28fc599cb6cae1d3aa6548d973"
   },
-  "reason": "Removed get_design_agent_prompt, the op-design sections and the gate and text module descriptions; the engine catalog no longer registers the prompt tool.",
-  "evidence": "crates/op-dsh-engine/src/tool_catalog.rs; crates/op-mcp/src/design_prompt.rs; packages/dsh-node-runtime/asset-tools.mjs"
+  "reason": "The release changes only the runtime version in the manifest, Bun lock, workflow and package assertions; the entry states no version or lock facts.",
+  "evidence": "git diff shows the version string 0.8.5-synapse.24 -> 0.8.5-synapse.25 in packages/bun.lock, packages/dsh-node-runtime/package.json, its package test and the release workflow, and no other change."
 }
 ```
