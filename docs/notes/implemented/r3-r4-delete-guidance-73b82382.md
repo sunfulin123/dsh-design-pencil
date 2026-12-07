@@ -75,7 +75,7 @@ Tasks R3 and R4 of the design contract ownership plan. Synapse Studio now owns t
     {
       "path": "docs/kb/runtime-mcp.md",
       "before": "8023649a1a135b9c246f94fbdfc6db5a99ecf854436c23c5a396bf90abaecc94",
-      "after": "c3adeaeb261a9262dc8d6a12076330768b8af2a03f8bb272954b3d8a318b5e7c"
+      "after": "b6a4a526df0e4a224ea2a53e67b96e5151e03ddc395441a9e589df4491fc241f"
     },
     {
       "path": "docs/kb/standards.md",

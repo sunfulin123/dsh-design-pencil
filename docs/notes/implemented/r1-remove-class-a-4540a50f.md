@@ -43,7 +43,7 @@ The runtime is becoming a pure engine that Synapse Studio pins. Talkdesk-interna
       "path": "docs/kb/runtime-mcp.md",
       "action": "updated",
       "reason": "Removed the Cobalt prototype authoring and Workspace board sections and the skill migration facts; the runtime now ships only the generic design skill and the engine.",
-      "sha256": "b6a4a526df0e4a224ea2a53e67b96e5151e03ddc395441a9e589df4491fc241f"
+      "sha256": "2d82a4c9f9ab1ec626b239ce443a1be5f03d040bce77c89900202fbf3a1bd072"
     },
     {
       "path": "docs/kb/standards.md",
