@@ -234,8 +234,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
 {
   "version": 1,
   "status": "verified",
-  "task_id": "16c0418b-27cb-46ff-9ee5-3fc96666267c",
-  "verified_at": "2026-12-07T01:44:41.513023+00:00",
+  "task_id": "6b74d87a-30f8-4e03-96d7-6853fe81c561",
+  "verified_at": "2026-12-07T02:04:57.948756+00:00",
   "sources": {
     "packages/dsh-node-runtime/prototype-authoring.mjs": "76d94bdec730cf9fca2ed671243cd459bc61e04d3ddb24920cdf66ff5dd67432",
     "packages/dsh-node-runtime/prototype-process.mjs": "380d7565451642de4e413eb7e0045714869e0c1caeff4558ce4e2ff62995824d",
@@ -399,8 +399,8 @@ Verify with `node --test packages/dsh-node-runtime/{workspace-template,draft-rev
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Record source-bound Comment reuse and defer document pushes while node drag is a preview.",
-  "evidence": "Inspected the live evidence resolver, node drag push guard and release checks."
+  "reason": "Verify scoped Visual and Comment evidence reuse, the staged Node/WASM runtime contract and the existing drag save boundary.",
+  "evidence": "Reviewed capture-plan and evidence code, compared the replayed source, and checked Node and native editor tests including original-main baseline failures."
 }
 ```
 

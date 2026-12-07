@@ -186,8 +186,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
 {
   "version": 1,
   "status": "verified",
-  "task_id": "16c0418b-27cb-46ff-9ee5-3fc96666267c",
-  "verified_at": "2026-12-07T01:47:00.140466+00:00",
+  "task_id": "6b74d87a-30f8-4e03-96d7-6853fe81c561",
+  "verified_at": "2026-12-07T02:04:57.280156+00:00",
   "sources": {
     "ARCHITECTURE.md": "1d44414fabc3d7c3cc0c1938f43862b8bbe9f820db65f029fbd215e783b73c7e",
     "DEVELOPMENT.md": "6d171c6a706eb67581bb03b8f1d19f07ee8a639fd166c9e06e76c93280ccfb0e",
@@ -282,8 +282,8 @@ The Node runtime ships a reusable [Cobalt Workspace board](../../packages/dsh-no
     "packages/talkdesk-cobalt/templates/project/vite.config.ts": "a4dddc7a78b286f3b1a11e4aed72164015a549c3967b3e782264d0ae2972283c",
     "packages/dsh-node-runtime/poc-startup-guidance.test.mjs": "a8566147ac73bff754f772534585b5601a2b90ca49768b64c7ce11088863d842"
   },
-  "reason": "Skill startup wording continues to assign the running prototype to the agent and keeps the existing live-first contract.",
-  "evidence": "Reviewed the HTML POC route and the direct startup and forced-read guidance tests."
+  "reason": "Verify the live-first prototype and Cobalt review contracts against the final release source.",
+  "evidence": "Compared the full source replay to the publication checkout and ran the bundled Node runtime and Skill checks."
 }
 ```
 

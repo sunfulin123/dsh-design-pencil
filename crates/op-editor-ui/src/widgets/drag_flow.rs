@@ -181,7 +181,7 @@ pub fn commit_node_drag(
         };
         return apply_drag_commit(state, &id, plan);
     }
-    super::drag_flow_index::commit_selection_drop(state, scene, total_dx, total_dy, excluded_ids)
+    super::drag_flow_commit::commit_selection_drop(state, scene, total_dx, total_dy, excluded_ids)
 }
 
 /// Recompute the drop indicator for the anchor node without mutating
